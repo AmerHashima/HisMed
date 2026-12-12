@@ -14,7 +14,7 @@ namespace HIS.Application.Mappings
     {
         public EmrProfile()
         {
-            CreateMap<CreateEmrIcd110Command,emr_icd110>();
+            CreateMap<CreateEmr_icd110Dto, emr_icd110>();
             CreateMap<emr_icd110, EmrResponseDto>();
             CreateMap<UpdateEmrIcd110Dto, emr_icd110>()
                 .ForMember(dest => dest.Oid,opt => opt.Ignore());

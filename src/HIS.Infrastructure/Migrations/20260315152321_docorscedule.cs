@@ -84,7 +84,7 @@ namespace HIS.Infrastructure.Migrations
                         column: x => x.DayOfWeekId,
                         principalTable: "AppLookupDetail",
                         principalColumn: "Oid",
-                        onDelete: ReferentialAction.Cascade);
+                        onDelete: ReferentialAction.NoAction);
                     table.ForeignKey(
                         name: "FK_DoctorScheduleDetail_DoctorSchedules_MasterId",
                         column: x => x.MasterId,
@@ -119,7 +119,7 @@ namespace HIS.Infrastructure.Migrations
                 column: "StatusId",
                 principalTable: "AppLookupDetail",
                 principalColumn: "Oid",
-                onDelete: ReferentialAction.Cascade);
+                onDelete: ReferentialAction.NoAction);
 
             migrationBuilder.AddForeignKey(
                 name: "FK_DoctorSchedules_HospitalBranches_BranchId",
@@ -127,7 +127,7 @@ namespace HIS.Infrastructure.Migrations
                 column: "BranchId",
                 principalTable: "HospitalBranches",
                 principalColumn: "Oid",
-                onDelete: ReferentialAction.Cascade);
+                onDelete: ReferentialAction.NoAction);
 
             migrationBuilder.AddForeignKey(
                 name: "FK_DoctorSchedules_Specialties_SpecialtyId",
@@ -135,7 +135,7 @@ namespace HIS.Infrastructure.Migrations
                 column: "SpecialtyId",
                 principalTable: "Specialties",
                 principalColumn: "Oid",
-                onDelete: ReferentialAction.Cascade);
+                onDelete: ReferentialAction.NoAction);
         }
 
         /// <inheritdoc />

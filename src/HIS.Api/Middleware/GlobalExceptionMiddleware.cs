@@ -1,5 +1,6 @@
 using HIS.Api.Models;
 using HIS.Application.Common.Exceptions;
+using HIS.Api.Localization;
 using System.Net;
 using System.Text.Json;
 
@@ -25,11 +26,11 @@ public class GlobalExceptionMiddleware
         catch (Exception ex)
         {
             _logger.LogError(ex, "An unhandled exception occurred: {Message}", ex.Message);
-            await HandleExceptionAsync(context, ex);
+            await HandleExceptionAsync(context, ex, context.RequestServices.GetRequiredService<IApiLocalizer>());
         }
     }
 
-    private static async Task HandleExceptionAsync(HttpContext context, Exception exception)
+    private static async Task HandleExceptionAsync(HttpContext context, Exception exception, IApiLocalizer localizer)
     {
         context.Response.ContentType = "application/json";
 
@@ -38,7 +39,7 @@ public class GlobalExceptionMiddleware
             HIS.Application.Common.Exceptions.ValidationException validationEx => new ApiResponse
             {
                 Success = false,
-                Message = "Validation failed",
+                Message = localizer["ValidationFailed"],
                 Errors = validationEx.Errors,
                 Data = null,
                 StatusCode = (int)HttpStatusCode.BadRequest
@@ -77,7 +78,7 @@ public class GlobalExceptionMiddleware
             UnauthorizedAccessException => new ApiResponse
             {
                 Success = false,
-                Message = "Unauthorized access",
+                Message = localizer["UnauthorizedAccess"],
                 Data = null,
                 StatusCode = (int)HttpStatusCode.Unauthorized
             },
@@ -98,7 +99,7 @@ public class GlobalExceptionMiddleware
             _ => new ApiResponse
             {
                 Success = false,
-                Message = "An internal server error occurred",
+                Message = localizer["InternalServerError"],
                 Data = null,
                 StatusCode = (int)HttpStatusCode.InternalServerError
             }

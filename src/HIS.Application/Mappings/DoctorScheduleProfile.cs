@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+using AutoMapper;
 using HIS.Application.Commands.DoctorSchedule;
 using HIS.Application.DTOs.DoctorSchedule;
 using HIS.Domain.Entities;
@@ -52,7 +52,9 @@ namespace HIS.Application.Mappings
                 .ForMember(dest => dest.Branch, opt => opt.MapFrom(src => src.Branch != null ? src.Branch.Name : null))
                 .ForMember(dest => dest.Specialty, opt => opt.MapFrom(src => src.Specialty != null ? src.Specialty.NameEn : null));
             CreateMap<DoctorScheduleMaster, ScheduleWithNoDetailsDto>()
-                .ForMember(dest => dest.DoctorName, opt => opt.MapFrom(src => src.Doctor != null && src.Doctor.User != null ? src.Doctor.User.FullName : src.Doctor.FirstNameAr))
+                .ForMember(dest => dest.DoctorName, opt => opt.MapFrom(src => src.Doctor == null ? null
+                    : !string.IsNullOrEmpty(src.Doctor.FirstNameEn) ? (src.Doctor.FirstNameEn + " " + src.Doctor.LastNameEn).Trim()
+                    : src.Doctor.User != null ? src.Doctor.User.FullName : src.Doctor.FirstNameAr))
                 .ForMember(dest => dest.Status, opt => opt.MapFrom(src => src.Status != null ? src.Status.ValueNameEn : null))
                 .ForMember(dest => dest.SpecialtyName, opt => opt.MapFrom(src => src.Specialty != null ? src.Specialty.NameEn : (src.Doctor != null && src.Doctor.Specialty != null ? src.Doctor.Specialty.NameEn : null)))
                 .ForMember(dest => dest.BranchName, opt => opt.MapFrom(src => src.Branch != null ? src.Branch.Name : null))

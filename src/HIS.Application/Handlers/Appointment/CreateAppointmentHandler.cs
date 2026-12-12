@@ -41,6 +41,13 @@ public class CreateAppointmentHandler : IRequestHandler<CreateAppointmentCommand
             throw new InvalidOperationException($"Doctor with ID '{request.Appointment.DoctorId}' not found");
         }
 
+        // Prevent double-booking the same doctor at the same time
+        var sameDay = await _repository.GetAppointmentsByDoctorAsync(request.Appointment.DoctorId, request.Appointment.AppointmentDate, cancellationToken);
+        if (sameDay.Any(a => a.AppointmentDate == request.Appointment.AppointmentDate && a.Status != "Cancelled"))
+        {
+            throw new InvalidOperationException("This time slot is already booked for the selected doctor.");
+        }
+
         var appointment = _mapper.Map<Domain.Entities.Appointment>(request.Appointment);
         var createdAppointment = await _repository.AddAsync(appointment, cancellationToken);
         

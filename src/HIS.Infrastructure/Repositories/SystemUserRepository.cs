@@ -13,7 +13,9 @@ public class SystemUserRepository : BaseRepository<SystemUser>, ISystemUserRepos
 
     public async Task<SystemUser?> GetByUsernameAsync(string username, CancellationToken cancellationToken = default)
     {
+        // Include Role so the login response carries RoleName (AutoMapper flattens Role.Name)
         return await _context.SystemUsers
+            .Include(x => x.Role)
             .Where(x => !x.IsDeleted)
             .FirstOrDefaultAsync(x => x.Username == username, cancellationToken);
     }

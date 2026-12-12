@@ -37,6 +37,10 @@ namespace HIS.Api.Controllers
 
                 return SuccessResponse(emr, "Emr Created successfully");
             }
+            catch (HIS.Application.Common.Exceptions.ValidationException ex)
+            {
+                return ErrorResponse<EmrResponseDto>("Validation failed", 400, ex.Errors.SelectMany(e => e.Value).ToList());
+            }
             catch (Exception ex)
             {
                 return ErrorResponse<EmrResponseDto>(ex.Message, 500);
@@ -54,6 +58,10 @@ namespace HIS.Api.Controllers
                 var emr = await mediator.Send(new UpdateEmrIcd110Command(request));
 
                 return SuccessResponse(emr, "emr Updated successfully");
+            }
+            catch (HIS.Application.Common.Exceptions.ValidationException ex)
+            {
+                return ErrorResponse<EmrResponseDto>("Validation failed", 400, ex.Errors.SelectMany(e => e.Value).ToList());
             }
             catch (Exception ex)
             {

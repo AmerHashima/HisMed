@@ -9,7 +9,8 @@ public static class HISDbContextSeed
     public static async Task SeedAsync(HISDbContext context)
     {
         // Seed AppLookupMaster and AppLookupDetail
-        if (!context.AppLookupMasters.Any())
+        // Migrations already seed Days/Status via HasData, so check for this seeder's own data instead of Any()
+        if (!context.AppLookupMasters.Any(m => m.LookupCode == "IDENTITY_TYPE"))
         {
             await SeedLookupsAsync(context);
         }

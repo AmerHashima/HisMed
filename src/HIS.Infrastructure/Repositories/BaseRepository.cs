@@ -61,7 +61,16 @@ public class BaseRepository<T> : IBaseRepository<T> where T : BaseEntity
 
     public virtual async Task UpdateAsync(T entity, CancellationToken cancellationToken = default)
     {
-        _dbSet.Update(entity);
+        // Entities loaded by this DbContext are already tracked. Calling Update() on a
+        // tracked entity marks its entire navigation graph as modified (for example the
+        // user's Role during login), producing unnecessary writes and possible blocking.
+        var entry = _context.Entry(entity);
+        if (entry.State == EntityState.Detached)
+        {
+            _dbSet.Attach(entity);
+        }
+
+        entry.State = EntityState.Modified;
         await _context.SaveChangesAsync(cancellationToken);
     }
 

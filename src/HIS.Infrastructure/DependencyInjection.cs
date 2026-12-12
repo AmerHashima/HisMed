@@ -75,6 +75,11 @@ public static class DependencyInjection
         services.AddScoped<IDiagonsisRepository, DiagonsisRepository>();
 
         // ====================================
+        // Register Prescription
+        // ====================================
+        services.AddScoped<IPrescriptionRepository, PrescriptionRepository>();
+
+        // ====================================
         // Register Emr
         // ====================================
         services.AddScoped<IEmrRepository, EmrRepository>();

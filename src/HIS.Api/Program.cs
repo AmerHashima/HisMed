@@ -2,12 +2,17 @@ using System.Reflection;
 using System.Text;
 using FluentValidation.AspNetCore;
 using HIS.Api.Middleware;
+using HIS.Api.Localization;
+using HIS.Api.Models;
 using HIS.Application;
 using HIS.Infrastructure;
 using HIS.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
+using Microsoft.AspNetCore.Localization;
+using System.Globalization;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -16,7 +21,41 @@ try
     // --------------------------
     // Add services to the container
     // --------------------------
-    builder.Services.AddControllers().AddJsonOptions(options =>
+    builder.Services.AddScoped<IApiLocalizer, ApiLocalizer>();
+    builder.Services.Configure<RequestLocalizationOptions>(options =>
+    {
+        var supportedCultures = new[]
+        {
+            CultureInfo.GetCultureInfo("ar"),
+            CultureInfo.GetCultureInfo("en")
+        };
+        options.DefaultRequestCulture = new RequestCulture("ar");
+        options.SupportedCultures = supportedCultures;
+        options.SupportedUICultures = supportedCultures;
+        options.ApplyCurrentCultureToResponseHeaders = true;
+    });
+
+    builder.Services.AddControllers(options =>
+    {
+        options.ModelBindingMessageProvider.SetValueIsInvalidAccessor(value => $"The value '{value}' is invalid.");
+    }).ConfigureApiBehaviorOptions(options =>
+    {
+        options.InvalidModelStateResponseFactory = context =>
+        {
+            var localizer = context.HttpContext.RequestServices.GetRequiredService<IApiLocalizer>();
+            var errors = context.ModelState
+                .Where(entry => entry.Value?.Errors.Count > 0)
+                .ToDictionary(
+                    entry => entry.Key,
+                    entry => entry.Value!.Errors.Select(error =>
+                        string.IsNullOrWhiteSpace(error.ErrorMessage)
+                            ? localizer["ValidationFailed"]
+                            : error.ErrorMessage).ToArray());
+            var response = ApiResponse.ErrorResult(localizer["ValidationFailed"], errors, StatusCodes.Status400BadRequest);
+            response.TraceId = context.HttpContext.TraceIdentifier;
+            return new Microsoft.AspNetCore.Mvc.BadRequestObjectResult(response);
+        };
+    }).AddJsonOptions(options =>
     {
         options.JsonSerializerOptions.PropertyNameCaseInsensitive = true;
     });
@@ -125,6 +164,7 @@ try
             OnChallenge = context =>
             {
                 var logger = context.HttpContext.RequestServices.GetRequiredService<ILogger<Program>>();
+                var localizer = context.HttpContext.RequestServices.GetRequiredService<IApiLocalizer>();
                 logger.LogWarning("JWT Challenge triggered - Path: {Path}, Error: {Error}", 
                     context.Request.Path, context.Error ?? "No error specified");
                 
@@ -134,7 +174,9 @@ try
                 var result = System.Text.Json.JsonSerializer.Serialize(new
                 {
                     success = false,
-                    message = "You are not authorized to access this resource",
+                    message = localizer["Unauthorized"],
+                    language = localizer.Language,
+                    direction = localizer.Direction,
                     error = context.Error ?? "authentication_failed",
                     errorDescription = context.ErrorDescription ?? "JWT token validation failed",
                     data = (object?)null
@@ -245,6 +287,7 @@ try
     // --------------------------
     
     // Global exception handling
+    app.UseRequestLocalization();
     app.UseMiddleware<GlobalExceptionMiddleware>();
 
     // Enable Swagger for all environments
@@ -274,7 +317,13 @@ try
     // ⭐ CORS must be before Authentication and Authorization
     app.UseCors("AllowAll");
 
-    app.UseHttpsRedirection();
+    // Keep local SPA requests on the configured HTTP development endpoint.
+    // Redirecting http://localhost:5236 to https://localhost:7294 changes origin;
+    // browsers then drop the Authorization header and the API returns 401.
+    if (!app.Environment.IsDevelopment())
+    {
+        app.UseHttpsRedirection();
+    }
 
     // Authentication must come before Authorization
     app.UseAuthentication();
@@ -298,6 +347,21 @@ try
     using (var scope = app.Services.CreateScope())
     {
         var context = scope.ServiceProvider.GetRequiredService<HISDbContext>();
+
+        // Apply any pending EF Core migrations automatically (creates the database if it does not exist)
+        var pendingMigrations = (await context.Database.GetPendingMigrationsAsync()).ToList();
+        if (pendingMigrations.Count > 0)
+        {
+            logger.LogInformation("Applying {Count} pending migration(s): {Migrations}",
+                pendingMigrations.Count, string.Join(", ", pendingMigrations));
+            await context.Database.MigrateAsync();
+            logger.LogInformation("Database migrations applied successfully");
+        }
+        else
+        {
+            logger.LogInformation("Database is up to date - no pending migrations");
+        }
+
         await HISDbContextSeed.SeedAsync(context);
     }
     app.Run();

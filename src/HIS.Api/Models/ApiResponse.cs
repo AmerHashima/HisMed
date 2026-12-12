@@ -12,6 +12,8 @@ public class ApiResponse<T>
     public int StatusCode { get; set; }
     public DateTime Timestamp { get; set; } = DateTime.UtcNow;
     public string? TraceId { get; set; }
+    public string Language { get; set; } = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "ar" : "en";
+    public string Direction { get; set; } = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "rtl" : "ltr";
 
     public static ApiResponse<T> SuccessResult(T data, string? message = null, int statusCode = 200)
     {

@@ -31,6 +31,8 @@ public class AppointmentRepository : BaseRepository<Appointment>, IAppointmentRe
             .Include(a => a.Patient)
             .Include(a => a.Doctor)
                 .ThenInclude(d => d.User)
+            .Include(a => a.Doctor)
+                .ThenInclude(d => d.Specialty)
             .Include(a => a.Branch)
             .Where(x => !x.IsDeleted && 
                        x.DoctorId == doctorId && 
@@ -45,6 +47,8 @@ public class AppointmentRepository : BaseRepository<Appointment>, IAppointmentRe
             .Include(a => a.Patient)
             .Include(a => a.Doctor)
                 .ThenInclude(d => d.User)
+            .Include(a => a.Doctor)
+                .ThenInclude(d => d.Specialty)
             .Include(a => a.Branch)
             .Where(x => !x.IsDeleted && 
                        x.AppointmentDate >= startDate && 

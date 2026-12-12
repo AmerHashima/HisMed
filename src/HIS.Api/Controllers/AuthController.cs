@@ -4,8 +4,9 @@ using HIS.Api.Models;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using FluentValidation;
 using System.IdentityModel.Tokens.Jwt;
+// The MediatR ValidationBehavior throws this type, not FluentValidation.ValidationException.
+using ValidationException = HIS.Application.Common.Exceptions.ValidationException;
 
 namespace HIS.Api.Controllers;
 
@@ -44,7 +45,7 @@ public class AuthController : BaseApiController
         }
         catch (ValidationException ex)
         {
-            var errors = ex.Errors.Select(e => e.ErrorMessage).ToList();
+            var errors = ex.Errors.SelectMany(e => e.Value).ToList();
             return ErrorResponse<AuthResponseDto>("Validation failed", 400, errors);
         }
         catch (UnauthorizedAccessException ex)
@@ -92,7 +93,7 @@ public class AuthController : BaseApiController
         }
         catch (ValidationException ex)
         {
-            var errors = ex.Errors.Select(e => e.ErrorMessage).ToList();
+            var errors = ex.Errors.SelectMany(e => e.Value).ToList();
             return ErrorResponse<AuthResponseDto>("Validation failed", 400, errors);
         }
         catch (InvalidOperationException ex)
@@ -164,7 +165,7 @@ public class AuthController : BaseApiController
         }
         catch (ValidationException ex)
         {
-            var errors = ex.Errors.Select(e => e.ErrorMessage).ToList();
+            var errors = ex.Errors.SelectMany(e => e.Value).ToList();
             return ErrorResponse<AuthResponseDto>("Validation failed", 400, errors);
         }
         catch (UnauthorizedAccessException ex)

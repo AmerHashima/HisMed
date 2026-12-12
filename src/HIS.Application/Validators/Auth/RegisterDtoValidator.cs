@@ -70,9 +70,10 @@ public class RegisterDtoValidator : AbstractValidator<RegisterDto>
             .WithMessage("Birth date must be in the past")
             .When(x => x.BirthDate.HasValue);
 
-        //RuleFor(x => x.RoleID)
-        //    .GreaterThan(0)
-        //    .WithMessage("Role ID must be a positive number");
+        // SystemUsers.RoleId is NOT NULL in the database, so a role is required.
+        RuleFor(x => x.RoleId)
+            .NotEmpty()
+            .WithMessage("Role is required");
     }
 
     private static bool BeValidGender(char? gender)

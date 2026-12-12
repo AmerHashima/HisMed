@@ -13,12 +13,14 @@ namespace HIS.Application.Handlers.Auth;
 public class RegisterHandler : IRequestHandler<RegisterCommand, AuthResponseDto>
 {
     private readonly ISystemUserRepository _userRepository;
+    private readonly IRoleRepository _roleRepository;
     private readonly IJwtService _jwtService;
     private readonly IMapper _mapper;
 
-    public RegisterHandler(ISystemUserRepository userRepository, IJwtService jwtService, IMapper mapper)
+    public RegisterHandler(ISystemUserRepository userRepository, IRoleRepository roleRepository, IJwtService jwtService, IMapper mapper)
     {
         _userRepository = userRepository;
+        _roleRepository = roleRepository;
         _jwtService = jwtService;
         _mapper = mapper;
     }
@@ -40,6 +42,12 @@ public class RegisterHandler : IRequestHandler<RegisterCommand, AuthResponseDto>
             {
                 throw new InvalidOperationException($"Email '{dto.Email}' is already in use.");
             }
+        }
+
+        // Check the role exists (RoleId is a required FK)
+        if (dto.RoleId is not Guid roleId || await _roleRepository.GetByIdAsync(roleId, cancellationToken) == null)
+        {
+            throw new InvalidOperationException($"Role '{dto.RoleId}' was not found.");
         }
 
         // Hash password

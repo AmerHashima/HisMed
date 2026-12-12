@@ -1865,7 +1865,7 @@ namespace HIS.Infrastructure.Migrations
                     b.HasOne("HIS.Domain.Entities.AppLookupDetail", "DayOfweek")
                         .WithMany()
                         .HasForeignKey("DayOfWeekId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
 
                     b.HasOne("HIS.Domain.Entities.DoctorScheduleMaster", "master")
@@ -1903,7 +1903,7 @@ namespace HIS.Infrastructure.Migrations
                     b.HasOne("HIS.Domain.Entities.HospitalBranch", "Branch")
                         .WithMany()
                         .HasForeignKey("BranchId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
 
                     b.HasOne("HIS.Domain.Entities.Doctor", "Doctor")
@@ -1915,13 +1915,13 @@ namespace HIS.Infrastructure.Migrations
                     b.HasOne("HIS.Domain.Entities.Specialty", "Specialty")
                         .WithMany()
                         .HasForeignKey("SpecialtyId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
 
                     b.HasOne("HIS.Domain.Entities.AppLookupDetail", "Status")
                         .WithMany()
                         .HasForeignKey("StatusId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
 
                     b.Navigation("Branch");

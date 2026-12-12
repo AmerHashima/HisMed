@@ -11,8 +11,10 @@ public class AppointmentProfile : Profile
         CreateMap<Appointment, AppointmentDto>()
             .ForMember(dest => dest.PatientName, opt => opt.MapFrom(src => src.Patient.FullNameEn))
             .ForMember(dest => dest.PatientMRN, opt => opt.MapFrom(src => src.Patient.MRN))
-            .ForMember(dest => dest.DoctorName, opt => opt.MapFrom(src => src.Doctor.User.FullName))
-            .ForMember(dest => dest.SpecialtyName, opt => opt.MapFrom(src => src.Doctor.Specialty.NameEn))
+            .ForMember(dest => dest.DoctorName, opt => opt.MapFrom(src => src.Doctor == null ? null
+                : !string.IsNullOrEmpty(src.Doctor.FirstNameEn) ? (src.Doctor.FirstNameEn + " " + src.Doctor.LastNameEn).Trim()
+                : src.Doctor.User != null ? src.Doctor.User.FullName : src.Doctor.FirstNameAr))
+            .ForMember(dest => dest.SpecialtyName, opt => opt.MapFrom(src => src.Doctor != null && src.Doctor.Specialty != null ? src.Doctor.Specialty.NameEn : null))
             .ForMember(dest => dest.BranchName, opt => opt.MapFrom(src => src.Branch != null ? src.Branch.Name : null));
 
         CreateMap<CreateAppointmentDto, Appointment>()
