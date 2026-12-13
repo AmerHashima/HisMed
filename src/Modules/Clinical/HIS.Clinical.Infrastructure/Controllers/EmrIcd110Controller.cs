@@ -1,10 +1,11 @@
-﻿using HIS.Clinical.Application.Icd110.Commands;
+using HIS.Clinical.Application.Icd110.Commands;
 using HIS.Clinical.Application.Icd110.Queries;
 using HIS.Clinical.Contracts.Icd110;
 using HIS.Contracts;
 using HIS.Contracts.Querying;
 using HIS.Infrastructure.Common.Web;
 using AutoMapper;
+using HIS.Security.Contracts;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -26,6 +27,7 @@ namespace HIS.Clinical.Infrastructure.Controllers
             this.mapper = mapper;
         }
         [HttpPost]
+        [Authorize(Permissions.Icd10Manage)]
         public async Task<ActionResult<ApiResponse<EmrResponseDto>>> CreateEmr([FromBody] CreateEmr_icd110Dto request)
         {
             try
@@ -47,6 +49,7 @@ namespace HIS.Clinical.Infrastructure.Controllers
         }
 
         [HttpPut("{Id}")]
+        [Authorize(Permissions.Icd10Manage)]
         public async Task<ActionResult<ApiResponse<EmrResponseDto>>> UpdateEmr(Guid Id,[FromBody] UpdateEmrIcd110Dto request)
         {
             try
@@ -67,6 +70,7 @@ namespace HIS.Clinical.Infrastructure.Controllers
             }
         }
         [HttpDelete("{Id}")]
+        [Authorize(Permissions.Icd10Manage)]
         public async Task<ActionResult<ApiResponse>> DeleteEmr(Guid Id)
         {
             try
@@ -85,6 +89,7 @@ namespace HIS.Clinical.Infrastructure.Controllers
 
         }
         [HttpPost("query")]
+        [Authorize(Permissions.Icd10View)]
         public async Task<ActionResult<ApiResponse<PagedResult<EmrResponseDto>>>> GetEmrData([FromQuery] QueryRequest request)
         {
             try
@@ -98,6 +103,7 @@ namespace HIS.Clinical.Infrastructure.Controllers
             }
         }
         [HttpGet("{Id}")]
+        [Authorize(Permissions.Icd10View)]
         public async Task<ActionResult<ApiResponse<EmrResponseDto>>> GetEmrById(Guid Id)
         {
             var Emr = await mediator.Send(new GetEmrIcd110ByIdQuery(Id));
@@ -107,6 +113,7 @@ namespace HIS.Clinical.Infrastructure.Controllers
 
         }
         [HttpGet]
+        [Authorize(Permissions.Icd10View)]
         public async Task<ActionResult<ApiResponse<IEnumerable<EmrResponseDto>>>> GetDoctorSchdeules(
             [FromQuery] int? Level,
             [FromQuery] string? CodeId,

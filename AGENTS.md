@@ -6,7 +6,7 @@
 
 - النظام Hospital Information System وليس ERP عامًا.
 - الـBackend الحالي يعمل بـ.NET 10 ومقسم إلى `src/Hosts/HIS.Api` و`src/BuildingBlocks` و`src/Modules/{Module}`. لا توجد طبقات عامة خارج الـModules؛ الكود الجديد يذهب إلى الـModule المالك.
-- الـModules تتشارك مؤقتًا `HISDbContext` واحدًا، والـmigrations في `src/Hosts/HIS.Api/Persistence/Migrations`. القرارات الانتقالية موثقة في [`docs/architecture.md`](docs/architecture.md).
+- الجداول القديمة تتشارك مؤقتًا `HISDbContext` واحدًا، والـmigrations في `src/Hosts/HIS.Api/Persistence/Migrations`. وحدات Core وSecurity وIdentity وOrganization لها DbContext وschema وmigrations داخل مشروع Infrastructure الخاص بها، والجداول الجديدة تتبع هذا الشكل. القرارات الانتقالية موثقة في [`docs/architecture.md`](docs/architecture.md).
 - الـFrontend موجود في مستودع شقيق: `C:\GithupSource\His\HisMedFront` ويعمل بـAngular 19 على المنفذ 4600.
 - الـAPI المحلي يعمل على `http://localhost:5236`، والـHTTPS profile على `https://localhost:7294`.
 - المعمارية المستهدفة Modular Monolith باستخدام Minimal APIs، لكن التحويل تدريجي. لا تفترض أن Module أو Building Block موجود قبل التحقق من الملفات.
@@ -35,8 +35,9 @@
 |---|---|
 | Identity | المستخدمون، كلمات المرور، الجلسات والتوكنات |
 | Security | الصلاحيات والسياسات والتنقل |
-| Organization | المنشآت والفروع والتخصصات والهيكل التنظيمي |
+| Organization | المنشآت والفروع وإعداداتها والأقسام والتخصصات وفروع المستخدمين |
 | ReferenceData | القيم المرجعية والمصطلحات العامة |
+| Core | الدول والمدن والعملات وأكواد الضرائب وترقيم المستندات |
 | Patients | المريض والعناوين والاتصالات والتأمين والمرفقات |
 | Practitioners | الأطباء والممارسون والتراخيص والارتباط بالفروع |
 | Scheduling | جداول الأطباء والاستثناءات والفترات والمواعيد |

@@ -1,3 +1,4 @@
+using HIS.Core.Contracts;
 using HIS.Patients.Application.Abstractions;
 using HIS.Patients.Application.Patients.Commands;
 using HIS.Patients.Contracts.Patients;
@@ -11,15 +12,18 @@ public class CreatePatientHandler : IRequestHandler<CreatePatientCommand, Patien
 {
     private readonly IPatientRepository _repository;
     private readonly IPatientValidationService _validationService;
+    private readonly INumberSequenceService _sequences;
     private readonly IMapper _mapper;
 
     public CreatePatientHandler(
         IPatientRepository repository,
         IPatientValidationService validationService,
+        INumberSequenceService sequences,
         IMapper mapper)
     {
         _repository = repository;
         _validationService = validationService;
+        _sequences = sequences;
         _mapper = mapper;
     }
 
@@ -34,8 +38,7 @@ public class CreatePatientHandler : IRequestHandler<CreatePatientCommand, Patien
             throw new InvalidOperationException("Patient with this identity number already exists");
         }
 
-        // Generate unique MRN
-        var mrn = await GenerateUniqueMRNAsync(cancellationToken);
+        var mrn = await _sequences.NextFileNumberAsync(_repository, request.Patient.BranchId, cancellationToken);
 
         // Map and create patient
         var patient = _mapper.Map<Patient>(request.Patient);
@@ -48,35 +51,5 @@ public class CreatePatientHandler : IRequestHandler<CreatePatientCommand, Patien
         var createdPatient = await _repository.AddAsync(patient, cancellationToken);
 
         return _mapper.Map<PatientDto>(createdPatient);
-    }
-
-    private async Task<string> GenerateUniqueMRNAsync(CancellationToken cancellationToken)
-    {
-        string mrn;
-        int attempts = 0;
-        const int maxAttempts = 10;
-
-        do
-        {
-            mrn = GenerateMRN();
-            attempts++;
-
-            if (attempts >= maxAttempts)
-            {
-                throw new InvalidOperationException("Unable to generate unique MRN after multiple attempts");
-            }
-        }
-        while (await _repository.MRNExistsAsync(mrn, cancellationToken));
-
-        return mrn;
-    }
-
-    private static string GenerateMRN()
-    {
-        // Generate format: MRN + YYYYMMDD + 6 random digits
-        var today = DateTime.Now;
-        var dateStr = today.ToString("yyyyMMdd");
-        var random = Random.Shared.Next(100000, 999999);
-        return $"MRN{dateStr}{random}";
     }
 }

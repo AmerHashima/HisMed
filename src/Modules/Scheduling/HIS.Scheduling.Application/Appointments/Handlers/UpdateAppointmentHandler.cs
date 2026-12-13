@@ -1,3 +1,4 @@
+using HIS.Organization.Contracts;
 using HIS.Patients.Contracts;
 using HIS.Practitioners.Contracts;
 using HIS.Scheduling.Application.Abstractions;
@@ -13,17 +14,20 @@ public class UpdateAppointmentHandler : IRequestHandler<UpdateAppointmentCommand
     private readonly IAppointmentRepository _repository;
     private readonly IPatientReferenceService _patients;
     private readonly IPractitionerReferenceService _practitioners;
+    private readonly IBranchAccessService _access;
     private readonly IMapper _mapper;
 
     public UpdateAppointmentHandler(
         IAppointmentRepository repository,
         IPatientReferenceService patients,
         IPractitionerReferenceService practitioners,
+        IBranchAccessService access,
         IMapper mapper)
     {
         _repository = repository;
         _patients = patients;
         _practitioners = practitioners;
+        _access = access;
         _mapper = mapper;
     }
 
@@ -34,6 +38,8 @@ public class UpdateAppointmentHandler : IRequestHandler<UpdateAppointmentCommand
         {
             throw new InvalidOperationException($"Appointment with ID '{request.Appointment.Oid}' not found");
         }
+
+        await _access.EnsureCanWriteAsync(cancellationToken, appointment.BranchId, request.Appointment.BranchId);
 
         // Validate that the patient exists
         if (!await _patients.ExistsAsync(request.Appointment.PatientId, cancellationToken))

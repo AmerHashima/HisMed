@@ -2,190 +2,57 @@ using HIS.Contracts;
 using HIS.Identity.Application.Auth.Commands;
 using HIS.Identity.Contracts.Auth;
 using HIS.Infrastructure.Common.Web;
+using HIS.SharedKernel;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using System.IdentityModel.Tokens.Jwt;
-// The MediatR ValidationBehavior throws this type, not FluentValidation.ValidationException.
-using ValidationException = HIS.Application.Common.Exceptions.ValidationException;
 
 namespace HIS.Identity.Infrastructure.Controllers;
 
+/// <summary>Failures are turned into responses by the global exception middleware.</summary>
 [Route("api/[controller]")]
-public class AuthController : BaseApiController
+public class AuthController(IMediator mediator) : BaseApiController
 {
-    private readonly IMediator _mediator;
-
-    public AuthController(IMediator mediator)
-    {
-        _mediator = mediator;
-    }
-
-    /// <summary>
-    /// User login
-    /// </summary>
-    /// <param name="loginDto">Login credentials</param>
-    /// <returns>Authentication response with JWT token</returns>
     [HttpPost("login")]
-    public async Task<ActionResult<ApiResponse<AuthResponseDto>>> Login([FromBody] LoginDto loginDto)
-    {
-        if (!ModelState.IsValid)
-        {
-            var errors = ModelState.Values
-                .SelectMany(v => v.Errors)
-                .Select(e => e.ErrorMessage)
-                .ToList();
-            return ErrorResponse<AuthResponseDto>("Validation failed", 400, errors);
-        }
+    [AllowAnonymous]
+    public async Task<ActionResult<ApiResponse<AuthResponseDto>>> Login(
+        [FromBody] LoginDto loginDto, CancellationToken cancellationToken) =>
+        SuccessResponse(
+            await mediator.Send(new LoginCommand { LoginDto = loginDto }, cancellationToken),
+            LocalizedText.Pick("Login successful", "تم تسجيل الدخول"));
 
-        try
-        {
-            var command = new LoginCommand { LoginDto = loginDto };
-            var result = await _mediator.Send(command);
-            return SuccessResponse(result, "Login successful");
-        }
-        catch (ValidationException ex)
-        {
-            var errors = ex.Errors.SelectMany(e => e.Value).ToList();
-            return ErrorResponse<AuthResponseDto>("Validation failed", 400, errors);
-        }
-        catch (UnauthorizedAccessException ex)
-        {
-            return ErrorResponse<AuthResponseDto>(ex.Message, 401);
-        }
-        catch (Exception ex)
-        {
-            return ErrorResponse<AuthResponseDto>("An error occurred during login", 500);
-        }
-    }
-
-    /// <summary>
-    /// User registration
-    /// </summary>
-    /// <param name="registerDto">Registration data</param>
-    /// <returns>Authentication response with JWT token</returns>
+    /// <summary>Creates the first account of a new installation; refused once any user exists.</summary>
     [HttpPost("register")]
-    public async Task<ActionResult<ApiResponse<AuthResponseDto>>> Register([FromBody] RegisterDto registerDto)
-    {
-        if (!ModelState.IsValid)
-        {
-            var errors = ModelState.Values
-                .SelectMany(v => v.Errors)
-                .Select(e => e.ErrorMessage)
-                .ToList();
-            return ErrorResponse<AuthResponseDto>("Validation failed", 400, errors);
-        }
+    [AllowAnonymous]
+    public async Task<ActionResult<ApiResponse<AuthResponseDto>>> Register(
+        [FromBody] RegisterDto registerDto, CancellationToken cancellationToken) =>
+        SuccessResponse(
+            await mediator.Send(new RegisterCommand { RegisterDto = registerDto }, cancellationToken),
+            LocalizedText.Pick("Registration successful", "تم إنشاء الحساب"));
 
-        try
-        {
-            // Normalize gender input
-            //if (registerDto.Gender.HasValue)
-            //{
-            //    registerDto.Gender = char.ToUpperInvariant(registerDto.Gender.Value);
-            //    if (registerDto.Gender != 'M' && registerDto.Gender != 'F')
-            //    {
-            //        return ErrorResponse<AuthResponseDto>("Gender must be 'M' for Male or 'F' for Female", 400);
-            //    }
-            //}
+    [HttpPost("refresh")]
+    [AllowAnonymous]
+    public async Task<ActionResult<ApiResponse<AuthResponseDto>>> RefreshToken(
+        [FromBody] RefreshTokenDto refreshTokenDto, CancellationToken cancellationToken) =>
+        SuccessResponse(await mediator.Send(new RefreshTokenCommand { RefreshTokenDto = refreshTokenDto }, cancellationToken));
 
-            var command = new RegisterCommand { RegisterDto = registerDto };
-            var result = await _mediator.Send(command);
-            return SuccessResponse(result, "Registration successful");
-        }
-        catch (ValidationException ex)
-        {
-            var errors = ex.Errors.SelectMany(e => e.Value).ToList();
-            return ErrorResponse<AuthResponseDto>("Validation failed", 400, errors);
-        }
-        catch (InvalidOperationException ex)
-        {
-            return ErrorResponse<AuthResponseDto>(ex.Message, 400);
-        }
-        catch (Exception ex)
-        {
-            return ErrorResponse<AuthResponseDto>("An error occurred during registration", 500);
-        }
-    }
-
-    /// <summary>
-    /// User logout
-    /// </summary>
-    /// <returns>Success response</returns>
     [HttpPost("logout")]
     [Authorize]
-    public async Task<ActionResult<ApiResponse>> Logout()
+    public async Task<ActionResult<ApiResponse>> Logout(CancellationToken cancellationToken)
     {
-        try
-        {
-            var token = GetTokenFromRequest();
-            if (string.IsNullOrEmpty(token))
-            {
-                return ErrorResponse("Token not found", 400);
-            }
-
-            var command = new LogoutCommand { Token = token };
-            var result = await _mediator.Send(command);
-
-            if (result)
-            {
-                return SuccessResponse("Logout successful");
-            }
-            else
-            {
-                return ErrorResponse("Logout failed", 400);
-            }
-        }
-        catch (Exception ex)
-        {
-            return ErrorResponse("An error occurred during logout", 500);
-        }
+        if (User.GetUserId() is { } userId && User.GetSessionId() is { } sessionId)
+            await mediator.Send(new LogoutCommand(userId, sessionId), cancellationToken);
+        return SuccessResponse(LocalizedText.Pick("Logout successful", "تم تسجيل الخروج"));
     }
 
-    /// <summary>
-    /// Refresh JWT token
-    /// </summary>
-    /// <param name="refreshTokenDto">Refresh token data</param>
-    /// <returns>New authentication response</returns>
-    [HttpPost("refresh")]
-    public async Task<ActionResult<ApiResponse<AuthResponseDto>>> RefreshToken([FromBody] RefreshTokenDto refreshTokenDto)
+    [HttpPost("change-password")]
+    [Authorize]
+    public async Task<ActionResult<ApiResponse>> ChangePassword(
+        [FromBody] ChangePasswordDto request, CancellationToken cancellationToken)
     {
-        if (!ModelState.IsValid)
-        {
-            var errors = ModelState.Values
-                .SelectMany(v => v.Errors)
-                .Select(e => e.ErrorMessage)
-                .ToList();
-            return ErrorResponse<AuthResponseDto>("Validation failed", 400, errors);
-        }
-
-        try
-        {
-            var command = new RefreshTokenCommand { RefreshTokenDto = refreshTokenDto };
-            var result = await _mediator.Send(command);
-            return SuccessResponse(result, "Token refreshed successfully");
-        }
-        catch (ValidationException ex)
-        {
-            var errors = ex.Errors.SelectMany(e => e.Value).ToList();
-            return ErrorResponse<AuthResponseDto>("Validation failed", 400, errors);
-        }
-        catch (UnauthorizedAccessException ex)
-        {
-            return ErrorResponse<AuthResponseDto>(ex.Message, 401);
-        }
-        catch (Exception ex)
-        {
-            return ErrorResponse<AuthResponseDto>("An error occurred during token refresh", 500);
-        }
-    }
-
-    private string? GetTokenFromRequest()
-    {
-        var authHeader = Request.Headers["Authorization"].FirstOrDefault();
-        if (authHeader != null && authHeader.StartsWith("Bearer "))
-        {
-            return authHeader.Substring("Bearer ".Length).Trim();
-        }
-        return null;
+        if (User.GetUserId() is not { } userId)
+            return Unauthorized();
+        await mediator.Send(new ChangePasswordCommand(userId, User.GetSessionId(), request), cancellationToken);
+        return SuccessResponse(LocalizedText.Pick("Password changed", "تم تغيير كلمة المرور"));
     }
 }

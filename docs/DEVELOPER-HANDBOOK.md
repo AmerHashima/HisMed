@@ -19,7 +19,7 @@ HisMed نظام معلومات مستشفى يدير المرضى والممار
 
 المشروع في فترة انتقال معماري:
 
-- **الحالي:** Host واحد وModules مستقلة المشروعات، مع `HISDbContext` مشترك وبعض الـControllers (انظر القرارات الانتقالية في [`architecture.md`](architecture.md)).
+- **الحالي:** Host واحد وModules مستقلة المشروعات، مع `HISDbContext` مشترك للجداول القديمة وسياقات مستقلة لـCore وSecurity وIdentity وOrganization، وبعض الـControllers (انظر القرارات الانتقالية في [`architecture.md`](architecture.md)).
 - **المستهدف:** Modular Monolith وMinimal APIs وDbContext/schema لكل Module.
 
 أي تغيير معماري لاحق يكون bounded context كاملًا، قابلًا للاختبار، ويحافظ على عقود الواجهة. لا يستعلم Module من `HISDbContext` عن كيان لا يملكه.
@@ -77,7 +77,8 @@ EF Core وDbContext وmigrations والخدمات الخارجية وMinimal End
 ## المصادقة والتفويض
 
 - JWT يثبت الهوية والجلسة والسياق، ولا يعتبر body/header مصدر صلاحية.
-- Permissions تسمى حسب المجال والفعل: `Patients.View`, `Appointments.Create`, `Encounters.Sign`.
+- Permissions تسمى حسب المجال والفعل: `Patients.View`, `Scheduling.Appointments.Create`. الأكواد في `HIS.Security.Contracts/Permissions.cs` ومعها الاسم بالعربية والإنجليزية في `PermissionCatalog`.
+- الواجهة تخفي ما لا يملكه المستخدم عبر `PermissionService` و`data: { permission }` في الـroute، لكن القرار دائمًا للـAPI.
 - العمليات الحساسة مثل إلغاء موعد، اعتماد زيارة، تعديل تشخيص أو export لها permissions مستقلة.
 - أي انتقال إلى Identity/Security المنقول من ERP يجب أن يغير المصطلحات والـseed والسياسات لتناسب المنشأة الصحية.
 

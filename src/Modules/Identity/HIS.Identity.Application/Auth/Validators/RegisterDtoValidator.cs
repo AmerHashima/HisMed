@@ -15,15 +15,7 @@ public class RegisterDtoValidator : AbstractValidator<RegisterDto>
             .Matches("^[a-zA-Z0-9._-]+$")
             .WithMessage("Username can only contain letters, numbers, dots, underscores, and hyphens");
 
-        RuleFor(x => x.Password)
-            .NotEmpty()
-            .WithMessage("Password is required")
-            .MinimumLength(8)
-            .WithMessage("Password must be at least 8 characters long")
-            .MaximumLength(100)
-            .WithMessage("Password cannot exceed 100 characters")
-            .Matches(@"^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)")
-            .WithMessage("Password must contain at least one lowercase letter, one uppercase letter, and one digit");
+        RuleFor(x => x.Password).StrongPassword();
 
         RuleFor(x => x.ConfirmPassword)
             .NotEmpty()
@@ -60,11 +52,6 @@ public class RegisterDtoValidator : AbstractValidator<RegisterDto>
             .MaximumLength(50)
             .WithMessage("Last name cannot exceed 50 characters");
 
-        //RuleFor(x => x.Gender)
-        //    .Must(BeValidGender)
-        //    .WithMessage("Gender must be 'M' for Male, 'F' for Female, or null")
-        //    .When(x => x.Gender.HasValue);
-
         RuleFor(x => x.BirthDate)
             .LessThan(DateOnly.FromDateTime(DateTime.Today))
             .WithMessage("Birth date must be in the past")
@@ -74,11 +61,5 @@ public class RegisterDtoValidator : AbstractValidator<RegisterDto>
         RuleFor(x => x.RoleId)
             .NotEmpty()
             .WithMessage("Role is required");
-    }
-
-    private static bool BeValidGender(char? gender)
-    {
-        if (!gender.HasValue) return true;
-        return gender == 'M' || gender == 'F' || gender == 'm' || gender == 'f';
     }
 }

@@ -9,6 +9,9 @@ namespace HIS.Identity.Domain;
 [Table("SystemUsers")]
 public class SystemUser : BaseEntity
 {
+    public const int MaxFailedLogins = 5;
+    public static readonly TimeSpan LockoutDuration = TimeSpan.FromMinutes(15);
+
     [Required]
     [MaxLength(50)]
     public string Username { get; set; } = string.Empty;
@@ -65,5 +68,36 @@ public class SystemUser : BaseEntity
 
     public bool TwoFactorEnabled { get; set; } = false;
 
-    // Navigation Property
+    public bool IsLockedOut(DateTime now) => LockoutEnd > now;
+
+    public void RecordFailedLogin(DateTime now)
+    {
+        // An expired lock starts a fresh count; otherwise one typo would lock the account again.
+        if (LockoutEnd <= now)
+        {
+            LockoutEnd = null;
+            FailedLoginCount = 0;
+        }
+
+        if (++FailedLoginCount >= MaxFailedLogins)
+            LockoutEnd = now.Add(LockoutDuration);
+    }
+
+    public void RecordSuccessfulLogin(DateTime now)
+    {
+        Unlock();
+        LastLogin = now;
+    }
+
+    public void SetPassword(string hash, string salt)
+    {
+        PasswordHash = hash;
+        PasswordSalt = salt;
+    }
+
+    public void Unlock()
+    {
+        FailedLoginCount = 0;
+        LockoutEnd = null;
+    }
 }

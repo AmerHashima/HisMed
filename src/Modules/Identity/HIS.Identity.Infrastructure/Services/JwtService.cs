@@ -1,98 +1,46 @@
-using HIS.Identity.Application.Abstractions;
-using HIS.Identity.Domain;
-using Microsoft.Extensions.Configuration;
-using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
-using System.Security.Cryptography;
 using System.Text;
+using HIS.Identity.Application.Abstractions;
+using HIS.Identity.Domain;
+using HIS.Infrastructure.Common.Web;
+using Microsoft.IdentityModel.Tokens;
 
 namespace HIS.Identity.Infrastructure.Services;
 
-public class JwtService : IJwtService
+public class JwtService(IConfiguration configuration) : IJwtService
 {
-    private readonly IConfiguration _configuration;
-    private readonly HashSet<string> _blacklistedTokens = new();
-
-    public JwtService(IConfiguration configuration)
+    public (string Token, DateTime ExpiresAt) GenerateToken(SystemUser user, Guid sessionId)
     {
-        _configuration = configuration;
-    }
-
-    public string GenerateToken(SystemUser user)
-    {
-        var jwtSettings = _configuration.GetSection("JwtSettings");
-        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSettings["SecretKey"]!));
-        var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
+        var settings = configuration.GetSection("JwtSettings");
+        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(settings["SecretKey"]!));
+        var now = DateTime.UtcNow;
+        var expiresAt = now.AddMinutes(settings.GetValue("ExpirationInMinutes", 60));
 
         var claims = new List<Claim>
         {
-            new Claim(JwtRegisteredClaimNames.Sub, user.Oid.ToString()),
-            new Claim(ClaimTypes.NameIdentifier, user.Oid.ToString()),
-            new Claim(JwtRegisteredClaimNames.UniqueName, user.Username),
-            new Claim(ClaimTypes.Name, user.FullName),
-            new Claim(ClaimTypes.Email, user.Email ?? string.Empty),
-            new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
-            new Claim(JwtRegisteredClaimNames.Iat, DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString(), ClaimValueTypes.Integer64)
+            new(JwtRegisteredClaimNames.Sub, user.Oid.ToString()),
+            new(ClaimTypes.NameIdentifier, user.Oid.ToString()),
+            new(ClaimsPrincipalExtensions.SessionIdClaim, sessionId.ToString()),
+            new(JwtRegisteredClaimNames.UniqueName, user.Username),
+            new(ClaimTypes.Name, user.FullName),
+            new(ClaimTypes.Email, user.Email ?? string.Empty),
+            new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
+            new(JwtRegisteredClaimNames.Iat, new DateTimeOffset(now).ToUnixTimeSeconds().ToString(), ClaimValueTypes.Integer64)
         };
 
-        if (user.RoleId.HasValue)
-            claims.Add(new Claim("role_id", user.RoleId.Value.ToString()));
+        if (user.RoleId is { } roleId)
+            claims.Add(new Claim("role_id", roleId.ToString()));
         if (!string.IsNullOrWhiteSpace(user.Role?.Name))
             claims.Add(new Claim(ClaimTypes.Role, user.Role.Name));
 
         var token = new JwtSecurityToken(
-            issuer: jwtSettings["Issuer"],
-            audience: jwtSettings["Audience"],
-            claims: claims,
-            expires: DateTime.UtcNow.AddMinutes(double.Parse(jwtSettings["ExpirationInMinutes"]!)),
-            signingCredentials: credentials
-        );
+            settings["Issuer"],
+            settings["Audience"],
+            claims,
+            expires: expiresAt,
+            signingCredentials: new SigningCredentials(key, SecurityAlgorithms.HmacSha256));
 
-        return new JwtSecurityTokenHandler().WriteToken(token);
-    }
-
-    public string GenerateRefreshToken()
-    {
-        var randomBytes = new byte[64];
-        using var rng = RandomNumberGenerator.Create();
-        rng.GetBytes(randomBytes);
-        return Convert.ToBase64String(randomBytes);
-    }
-
-    public ClaimsPrincipal? GetPrincipalFromExpiredToken(string token)
-    {
-        var jwtSettings = _configuration.GetSection("JwtSettings");
-        var tokenValidationParameters = new TokenValidationParameters
-        {
-            ValidateAudience = false,
-            ValidateIssuer = false,
-            ValidateIssuerSigningKey = true,
-            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSettings["SecretKey"]!)),
-            ValidateLifetime = false
-        };
-
-        var tokenHandler = new JwtSecurityTokenHandler();
-        var principal = tokenHandler.ValidateToken(token, tokenValidationParameters, out var securityToken);
-
-        if (securityToken is not JwtSecurityToken jwtSecurityToken || 
-            !jwtSecurityToken.Header.Alg.Equals(SecurityAlgorithms.HmacSha256, StringComparison.InvariantCultureIgnoreCase))
-        {
-            throw new SecurityTokenException("Invalid token");
-        }
-
-        return principal;
-    }
-
-    public Task<bool> IsTokenBlacklistedAsync(string token)
-    {
-        return Task.FromResult(_blacklistedTokens.Contains(token));
-    }
-
-    public Task BlacklistTokenAsync(string token, DateTime expiration)
-    {
-        _blacklistedTokens.Add(token);
-        // In production, store this in Redis or database with expiration
-        return Task.CompletedTask;
+        return (new JwtSecurityTokenHandler().WriteToken(token), expiresAt);
     }
 }

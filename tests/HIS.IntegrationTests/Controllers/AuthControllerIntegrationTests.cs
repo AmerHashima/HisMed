@@ -1,31 +1,20 @@
 using FluentAssertions;
 using HIS.Identity.Contracts.Auth;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 
 namespace HIS.IntegrationTests.Controllers;
 
-public class AuthControllerIntegrationTests : IClassFixture<WebApplicationFactory<Program>>
+public class AuthControllerIntegrationTests : IClassFixture<HisApiFactory>
 {
-    private readonly WebApplicationFactory<Program> _factory;
+    private readonly HisApiFactory _factory;
     private readonly HttpClient _client;
     private readonly JsonSerializerOptions _jsonOptions;
 
-    public AuthControllerIntegrationTests(WebApplicationFactory<Program> factory)
+    public AuthControllerIntegrationTests(HisApiFactory factory)
     {
-        _factory = factory.WithWebHostBuilder(builder =>
-        {
-            builder.UseEnvironment("Testing");
-            builder.ConfigureServices(services =>
-            {
-                // Override services for testing if needed
-            });
-        });
+        _factory = factory;
 
         _client = _factory.CreateClient();
         _jsonOptions = new JsonSerializerOptions

@@ -6,10 +6,18 @@ namespace HIS.Infrastructure.Common;
 
 public static class ApiHttpResponses
 {
-    public static IResult Ok<T>(T data, string message) => Results.Ok(ApiResponse<T>.Ok(data, message));
+    private static string Completed =>
+        LocalizedText.Pick("Operation completed successfully", "تمت العملية بنجاح");
 
-    public static IResult From<T>(Result<T> result, string successMessage) => result.IsSuccess
+    public static IResult Ok<T>(T data, string? message = null) =>
+        Results.Ok(ApiResponse<T>.Ok(data, message ?? Completed));
+
+    public static IResult From<T>(Result<T> result, string? successMessage = null) => result.IsSuccess
         ? Ok(result.Value, successMessage)
+        : Failure(result.Error);
+
+    public static IResult From(Result result, string? successMessage = null) => result.IsSuccess
+        ? Results.Ok(ApiResponse.Ok(successMessage ?? Completed))
         : Failure(result.Error);
 
     public static IResult Failure(Error error)

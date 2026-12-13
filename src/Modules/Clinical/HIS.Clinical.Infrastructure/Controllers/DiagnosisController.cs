@@ -1,9 +1,10 @@
-﻿using HIS.Clinical.Application.Diagnoses.Commands;
+using HIS.Clinical.Application.Diagnoses.Commands;
 using HIS.Clinical.Application.Diagnoses.Queries;
 using HIS.Clinical.Contracts.Diagnoses;
 using HIS.Contracts;
 using HIS.Contracts.Querying;
 using HIS.Infrastructure.Common.Web;
+using HIS.Security.Contracts;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -22,6 +23,7 @@ namespace HIS.Clinical.Infrastructure.Controllers
             this.mediator = mediator;
         }
         [HttpPost("qurey")]
+        [Authorize(Permissions.EncountersView)]
         public async Task<ActionResult<ApiResponse<PagedResult<DiagnosisDto>>>> GetDiagnosisData(QueryRequest request)
         {
             try
@@ -35,6 +37,7 @@ namespace HIS.Clinical.Infrastructure.Controllers
             }
         }
         [HttpGet("{Id}")]
+        [Authorize(Permissions.EncountersView)]
         public async Task<ActionResult<ApiResponse<DiagnosisDto>>> GetDiagnosisById(Guid Id)
         {
             var diagnosis = await mediator.Send(new GetDiagnosisByIdQuery(Id));
@@ -43,6 +46,7 @@ namespace HIS.Clinical.Infrastructure.Controllers
             return SuccessResponse(diagnosis, "Diagnosis data retrieved successfully");
         }
         [HttpGet]
+        [Authorize(Permissions.EncountersView)]
         public async Task<ActionResult<ApiResponse<IEnumerable<DiagnosisDto>>>> GetDiagnosisList(
             [FromQuery] Guid? EncounterId)
         {
@@ -58,6 +62,7 @@ namespace HIS.Clinical.Infrastructure.Controllers
             }
         }
         [HttpPost]
+        [Authorize(Permissions.EncountersManage)]
         public async Task<ActionResult<ApiResponse<DiagnosisDto>>> CreateDiagnosis([FromBody] CreateDiagnosisDto request)
         {
             try
@@ -72,6 +77,7 @@ namespace HIS.Clinical.Infrastructure.Controllers
             }
         }
         [HttpPut("{Id}")]
+        [Authorize(Permissions.EncountersManage)]
         public async Task<ActionResult<ApiResponse<DiagnosisDto>>> UpdateDiagnosis(Guid Id, [FromBody] UpdatedDiagnsisDto request)
         {
             try
@@ -88,6 +94,7 @@ namespace HIS.Clinical.Infrastructure.Controllers
             }
         }
         [HttpDelete("{Id}")]
+        [Authorize(Permissions.EncountersManage)]
         public async Task<ActionResult<ApiResponse>> DeleteDiagnosis(Guid Id)
         {
             try

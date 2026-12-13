@@ -7,6 +7,7 @@ using HIS.Clinical.Contracts.Encounters;
 using HIS.Clinical.Contracts.Prescriptions;
 using HIS.Contracts;
 using HIS.Infrastructure.Common.Web;
+using HIS.Security.Contracts;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -28,6 +29,7 @@ public class EncounterController : BaseApiController
     /// Get encounters with optional filtering
     /// </summary>
     [HttpGet]
+    [Authorize(Permissions.EncountersView)]
     public async Task<ActionResult<ApiResponse<IEnumerable<EncounterDto>>>> GetEncounters(
         [FromQuery] Guid? patientId = null,
         [FromQuery] Guid? doctorId = null)
@@ -41,6 +43,7 @@ public class EncounterController : BaseApiController
     /// Get encounter by ID with details
     /// </summary>
     [HttpGet("{id}")]
+    [Authorize(Permissions.EncountersView)]
     public async Task<ActionResult<ApiResponse<EncounterDto>>> GetEncounter(Guid id)
     {
         var query = new GetEncounterByIdQuery(id);
@@ -56,6 +59,7 @@ public class EncounterController : BaseApiController
     /// Create a new encounter
     /// </summary>
     [HttpPost]
+    [Authorize(Permissions.EncountersManage)]
     public async Task<ActionResult<ApiResponse<EncounterDto>>> CreateEncounter([FromBody] CreateEncounterDto createEncounterDto)
     {
         try
@@ -74,6 +78,7 @@ public class EncounterController : BaseApiController
     /// Add diagnosis to encounter
     /// </summary>
     [HttpPost("{id}/diagnosis")]
+    [Authorize(Permissions.EncountersManage)]
     public async Task<ActionResult<ApiResponse<DiagnosisDto>>> AddDiagnosis(Guid id, [FromBody] CreateDiagnosisDto createDiagnosisDto)
     {
         try
@@ -93,6 +98,7 @@ public class EncounterController : BaseApiController
     /// Add prescription to encounter
     /// </summary>
     [HttpPost("{id}/prescription")]
+    [Authorize(Permissions.EncountersManage)]
     public async Task<ActionResult<ApiResponse<PrescriptionDto>>> AddPrescription(Guid id, [FromBody] CreatePrescriptionDto createPrescriptionDto)
     {
         try

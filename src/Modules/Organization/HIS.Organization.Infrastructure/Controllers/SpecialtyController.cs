@@ -4,6 +4,7 @@ using HIS.Infrastructure.Common.Web;
 using HIS.Organization.Application.Specialties.Commands;
 using HIS.Organization.Application.Specialties.Queries;
 using HIS.Organization.Contracts.Specialties;
+using HIS.Security.Contracts;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -25,6 +26,7 @@ public class SpecialtyController : BaseApiController
     /// Get specialty data with advanced filtering, sorting, and pagination
     /// </summary>
     [HttpPost("query")]
+    [Authorize(Permissions.SpecialtiesView)]
     public async Task<ActionResult<ApiResponse<PagedResult<SpecialtyDto>>>> GetSpecialtyData([FromBody] QueryRequest request)
     {
         try
@@ -43,6 +45,7 @@ public class SpecialtyController : BaseApiController
     /// Get all specialties
     /// </summary>
     [HttpGet]
+    [Authorize(Permissions.SpecialtiesView)]
     public async Task<ActionResult<ApiResponse<IEnumerable<SpecialtyDto>>>> GetSpecialties([FromQuery] bool activeOnly = true)
     {
         var query = new GetSpecialtyListQuery(activeOnly);
@@ -54,6 +57,7 @@ public class SpecialtyController : BaseApiController
     /// Get specialty by ID
     /// </summary>
     [HttpGet("{id}")]
+    [Authorize(Permissions.SpecialtiesView)]
     public async Task<ActionResult<ApiResponse<SpecialtyDto>>> GetSpecialty(Guid id)
     {
         var query = new GetSpecialtyByIdQuery(id);
@@ -69,6 +73,7 @@ public class SpecialtyController : BaseApiController
     /// Create a new specialty
     /// </summary>
     [HttpPost]
+    [Authorize(Permissions.SpecialtiesManage)]
     
     public async Task<ActionResult<ApiResponse<SpecialtyDto>>> CreateSpecialty([FromBody] CreateSpecialtyDto createSpecialtyDto)
     {
@@ -88,6 +93,7 @@ public class SpecialtyController : BaseApiController
     /// Update an existing specialty
     /// </summary>
     [HttpPut("{id}")]
+    [Authorize(Permissions.SpecialtiesManage)]
     
     public async Task<ActionResult<ApiResponse<SpecialtyDto>>> UpdateSpecialty(Guid id, [FromBody] UpdateSpecialtyDto updateSpecialtyDto)
     {
@@ -114,6 +120,7 @@ public class SpecialtyController : BaseApiController
     /// Delete a specialty (soft delete)
     /// </summary>
     [HttpDelete("{id}")]
+    [Authorize(Permissions.SpecialtiesManage)]
     
     public async Task<ActionResult<ApiResponse>> DeleteSpecialty(Guid id)
     {

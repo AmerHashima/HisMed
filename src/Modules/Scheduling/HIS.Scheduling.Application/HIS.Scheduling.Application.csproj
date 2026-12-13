@@ -4,6 +4,7 @@
     <ProjectReference Include="..\..\..\BuildingBlocks\HIS.Application.Common\HIS.Application.Common.csproj" />
     <ProjectReference Include="..\HIS.Scheduling.Contracts\HIS.Scheduling.Contracts.csproj" />
     <ProjectReference Include="..\HIS.Scheduling.Domain\HIS.Scheduling.Domain.csproj" />
+    <ProjectReference Include="..\..\Organization\HIS.Organization.Contracts\HIS.Organization.Contracts.csproj" />
     <ProjectReference Include="..\..\Patients\HIS.Patients.Contracts\HIS.Patients.Contracts.csproj" />
     <ProjectReference Include="..\..\Practitioners\HIS.Practitioners.Contracts\HIS.Practitioners.Contracts.csproj" />
   </ItemGroup>

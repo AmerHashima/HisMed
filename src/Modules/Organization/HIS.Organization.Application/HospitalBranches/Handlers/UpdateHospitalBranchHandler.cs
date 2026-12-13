@@ -34,6 +34,8 @@ public class UpdateHospitalBranchHandler : IRequestHandler<UpdateHospitalBranchC
         // Update properties
         existingBranch.Code = request.HospitalBranch.Code;
         existingBranch.Name = request.HospitalBranch.Name;
+        existingBranch.NameAr = request.HospitalBranch.NameAr;
+        existingBranch.PhoneNumber = request.HospitalBranch.PhoneNumber;
         existingBranch.Address = request.HospitalBranch.Address;
         existingBranch.City = request.HospitalBranch.City;
         existingBranch.State = request.HospitalBranch.State;

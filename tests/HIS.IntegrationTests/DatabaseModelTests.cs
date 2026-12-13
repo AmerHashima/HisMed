@@ -1,36 +1,40 @@
 using FluentAssertions;
 using HIS.Infrastructure.Common.Persistence;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
-using Microsoft.EntityFrameworkCore.Infrastructure;
 
 namespace HIS.IntegrationTests;
 
-public class DatabaseModelTests(WebApplicationFactory<Program> factory) : IClassFixture<WebApplicationFactory<Program>>
+/// <summary>Compares each model with its migrations snapshot; never opens a connection.</summary>
+public class DatabaseModelTests(HisApiFactory factory) : IClassFixture<HisApiFactory>
 {
-    [Fact]
-    public void Module_Configurations_Should_Match_The_Latest_Migration()
-    {
-        using var host = factory.WithWebHostBuilder(builder =>
-        {
-            builder.UseEnvironment("Testing");
-            builder.ConfigureServices(services =>
-            {
-                services.RemoveAll<DbContextOptions<HISDbContext>>();
-                services.RemoveAll<IDbContextOptionsConfiguration<HISDbContext>>();
-                services.AddDbContext<HISDbContext>(options => options.UseInMemoryDatabase("ModelTests"));
-            });
-        });
+    private const string NoServer = "Server=unused";
 
-        // Compares the model built from every module with the migrations snapshot; never opens a connection.
+    [Fact]
+    public void Shared_Model_Should_Match_The_Latest_Migration()
+    {
         var options = new DbContextOptionsBuilder<HISDbContext>()
-            .UseSqlServer("Server=unused", sql => sql.MigrationsAssembly(typeof(Program).Assembly.GetName().Name))
+            .UseSqlServer(NoServer, sql => sql.MigrationsAssembly(typeof(Program).Assembly.GetName().Name))
             .Options;
-        using var context = new HISDbContext(options, host.Services.GetServices<IModuleModelConfiguration>());
+        using var context = new HISDbContext(options, factory.Services.GetServices<IModuleModelConfiguration>());
 
         context.Database.HasPendingModelChanges().Should().BeFalse("a model change needs its own migration");
+    }
+
+    [Fact]
+    public void Module_Models_Should_Match_Their_Latest_Migration()
+    {
+        var modules = factory.Services.GetServices<ModuleDbContext>().ToArray();
+
+        modules.Should().NotBeEmpty();
+        foreach (var module in modules)
+        {
+            var builder = (DbContextOptionsBuilder)Activator.CreateInstance(
+                typeof(DbContextOptionsBuilder<>).MakeGenericType(module.ContextType))!;
+            using var context = (DbContext)Activator.CreateInstance(module.ContextType, builder.UseSqlServer(NoServer).Options)!;
+
+            context.Database.GetMigrations().Should().NotBeEmpty(module.ContextType.Name);
+            context.Database.HasPendingModelChanges().Should().BeFalse($"{module.ContextType.Name} needs a migration");
+        }
     }
 }

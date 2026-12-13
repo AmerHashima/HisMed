@@ -10,6 +10,7 @@ using HIS.ReferenceData.Contracts.AppLookups;
 using HIS.ReferenceData.Contracts;
 using HIS.ReferenceData.Infrastructure.Persistence.Repositories;
 using HIS.ReferenceData.Infrastructure.Persistence;
+using HIS.Security.Contracts;
 using MediatR;
 
 namespace HIS.ReferenceData.Infrastructure;
@@ -32,31 +33,35 @@ public static class ReferenceDataModule
     public static IEndpointRouteBuilder MapReferenceDataEndpoints(this IEndpointRouteBuilder endpoints)
     {
         var group = endpoints.MapGroup("/api/AppLookup")
-            .WithTags("AppLookup")
-            .RequireAuthorization();
+            .WithTags("AppLookup");
 
         group.MapPost("/query", Query)
+            .RequireAuthorization(Permissions.LookupsView)
             .WithName("QueryAppLookups")
             .Produces<ApiResponse<PagedResult<AppLookupMasterDto>>>(StatusCodes.Status200OK)
             .Produces<ApiResponse<PagedResult<AppLookupMasterDto>>>(StatusCodes.Status500InternalServerError);
 
         group.MapGet("/{lookupCode}", GetByCode)
+            .RequireAuthorization(Permissions.LookupsView)
             .WithName("GetAppLookupByCode")
             .Produces<ApiResponse<AppLookupMasterDto>>(StatusCodes.Status200OK)
             .Produces<ApiResponse<AppLookupMasterDto>>(StatusCodes.Status404NotFound);
 
         group.MapGet("/{masterId:guid}/details", GetDetails)
+            .RequireAuthorization(Permissions.LookupsView)
             .WithName("GetAppLookupDetails")
             .Produces<ApiResponse<IEnumerable<AppLookupDetailDto>>>(StatusCodes.Status200OK);
 
         group.MapPost("/masters", CreateMaster)
             .ValidateBody<CreateAppLookupMasterDto>()
+            .RequireAuthorization(Permissions.LookupsManage)
             .WithName("CreateAppLookupMaster")
             .Produces<ApiResponse<AppLookupMasterDto>>(StatusCodes.Status201Created)
             .Produces<ApiResponse<AppLookupMasterDto>>(StatusCodes.Status400BadRequest);
 
         group.MapPost("/details", CreateDetail)
             .ValidateBody<CreateAppLookupDetailDto>()
+            .RequireAuthorization(Permissions.LookupsManage)
             .WithName("CreateAppLookupDetail")
             .Produces<ApiResponse<AppLookupDetailDto>>(StatusCodes.Status201Created)
             .Produces<ApiResponse<AppLookupDetailDto>>(StatusCodes.Status400BadRequest);

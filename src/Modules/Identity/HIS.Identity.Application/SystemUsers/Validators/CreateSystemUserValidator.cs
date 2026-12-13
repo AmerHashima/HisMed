@@ -12,11 +12,7 @@ public class CreateSystemUserValidator : AbstractValidator<CreateSystemUserComma
             .MaximumLength(50).WithMessage("Username must not exceed 50 characters.")
             .Matches("^[a-zA-Z0-9._-]+$").WithMessage("Username can only contain letters, numbers, dots, underscores, and hyphens.");
 
-        RuleFor(x => x.SystemUser.Password)
-            .NotEmpty().WithMessage("Password is required.")
-            .MinimumLength(8).WithMessage("Password must be at least 8 characters long.")
-            .Matches(@"^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^\da-zA-Z]).{8,}$")
-            .WithMessage("Password must contain at least one lowercase letter, one uppercase letter, one digit, and one special character.");
+        RuleFor(x => x.SystemUser.Password).StrongPassword();
 
         RuleFor(x => x.SystemUser.Email)
             .EmailAddress().WithMessage("Invalid email address format.")

@@ -1,6 +1,7 @@
 using HIS.Security.Application.Abstractions;
 using HIS.Security.Application.Roles.Commands;
 using HIS.Security.Contracts.Roles;
+using HIS.Security.Domain;
 using AutoMapper;
 using MediatR;
 
@@ -23,6 +24,12 @@ public class UpdateRoleHandler : IRequestHandler<UpdateRoleCommand, RoleDto>
         if (existingRole == null)
         {
             throw new KeyNotFoundException($"Role with ID {request.Role.Oid} not found");
+        }
+
+        if (existingRole.Name != request.Role.Name &&
+            (existingRole.IsAdministrator || Role.IsAdministratorName(request.Role.Name)))
+        {
+            throw new InvalidOperationException(SecurityErrors.ReservedRoleName);
         }
 
         // Check if role name is unique (excluding current role)

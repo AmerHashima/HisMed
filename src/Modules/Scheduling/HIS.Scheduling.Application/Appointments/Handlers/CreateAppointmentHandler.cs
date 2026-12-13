@@ -1,3 +1,4 @@
+using HIS.Organization.Contracts;
 using HIS.Patients.Contracts;
 using HIS.Practitioners.Contracts;
 using HIS.Scheduling.Application.Abstractions;
@@ -14,22 +15,27 @@ public class CreateAppointmentHandler : IRequestHandler<CreateAppointmentCommand
     private readonly IAppointmentRepository _repository;
     private readonly IPatientReferenceService _patients;
     private readonly IPractitionerReferenceService _practitioners;
+    private readonly IBranchAccessService _access;
     private readonly IMapper _mapper;
 
     public CreateAppointmentHandler(
         IAppointmentRepository repository,
         IPatientReferenceService patients,
         IPractitionerReferenceService practitioners,
+        IBranchAccessService access,
         IMapper mapper)
     {
         _repository = repository;
         _patients = patients;
         _practitioners = practitioners;
+        _access = access;
         _mapper = mapper;
     }
 
     public async Task<AppointmentDto> Handle(CreateAppointmentCommand request, CancellationToken cancellationToken)
     {
+        await _access.EnsureCanWriteAsync(cancellationToken, request.Appointment.BranchId);
+
         // Validate that the patient exists
         if (!await _patients.ExistsAsync(request.Appointment.PatientId, cancellationToken))
         {
@@ -43,8 +49,7 @@ public class CreateAppointmentHandler : IRequestHandler<CreateAppointmentCommand
         }
 
         // Prevent double-booking the same doctor at the same time
-        var sameDay = await _repository.GetAppointmentsByDoctorAsync(request.Appointment.DoctorId, request.Appointment.AppointmentDate, cancellationToken);
-        if (sameDay.Any(a => a.AppointmentDate == request.Appointment.AppointmentDate && a.Status != "Cancelled"))
+        if (await _repository.IsDoctorBookedAsync(request.Appointment.DoctorId, request.Appointment.AppointmentDate, cancellationToken))
         {
             throw new InvalidOperationException("This time slot is already booked for the selected doctor.");
         }

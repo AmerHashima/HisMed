@@ -13,4 +13,7 @@ internal sealed class IdentityReferenceService(HISDbContext context) : IIdentity
             .Where(user => user.Oid == userId && !user.IsDeleted)
             .Select(user => new IdentityReference(user.Oid, user.Username, user.FullName, user.RoleId, user.IsActive))
             .SingleOrDefaultAsync(cancellationToken);
+
+    public Task<bool> AnyInRoleAsync(Guid roleId, CancellationToken cancellationToken = default) =>
+        context.Set<SystemUser>().AnyAsync(user => user.RoleId == roleId && !user.IsDeleted, cancellationToken);
 }

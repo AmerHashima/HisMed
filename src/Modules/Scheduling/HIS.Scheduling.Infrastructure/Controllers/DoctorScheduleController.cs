@@ -1,10 +1,11 @@
-﻿using HIS.Contracts;
+using HIS.Contracts;
 using HIS.Contracts.Querying;
 using HIS.Infrastructure.Common.Web;
 using HIS.Scheduling.Application.DoctorSchedules.Commands;
 using HIS.Scheduling.Application.DoctorSchedules.Queries;
 using HIS.Scheduling.Contracts.DoctorSchedules;
 using AutoMapper;
+using HIS.Security.Contracts;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -25,6 +26,7 @@ namespace HIS.Scheduling.Infrastructure.Controllers
             
         }
         [HttpPost]
+        [Authorize(Permissions.SchedulesManage)]
         public async Task<ActionResult<ApiResponse<CreateSingleScheduleResponse>>> CreateDoctorSchedule([FromBody] CreateDoctorScheduleDto request)
         {
             try
@@ -41,6 +43,7 @@ namespace HIS.Scheduling.Infrastructure.Controllers
 
         }
         [HttpPost("AddDoctorScheduleBulk")]
+        [Authorize(Permissions.SchedulesManage)]
         public async Task<ActionResult<ApiResponse<DoctorScheduleMasterDetailDto>>> CreateDoctorScheduleBulk([FromBody] CreateDoctorScheduleBulkDto request)
         {
             try
@@ -54,6 +57,7 @@ namespace HIS.Scheduling.Infrastructure.Controllers
             }
         }
         [HttpPut("{id}")]
+        [Authorize(Permissions.SchedulesManage)]
         public async Task<ActionResult<ApiResponse<CreateSingleScheduleResponse>>> UpdateDoctorScheduel(Guid id, [FromBody] UpdateDoctorSchdeuelDto request)
         {
             try
@@ -70,6 +74,7 @@ namespace HIS.Scheduling.Infrastructure.Controllers
             }
         }
         [HttpDelete("{Id}")]
+        [Authorize(Permissions.SchedulesManage)]
         public async Task<ActionResult<ApiResponse>> DeleteDoctorScheduel(Guid Id)
         {
             try
@@ -88,6 +93,7 @@ namespace HIS.Scheduling.Infrastructure.Controllers
 
         }
         [HttpPost("query")]
+        [Authorize(Permissions.SchedulesView)]
         public async Task<ActionResult<ApiResponse<PagedResult<ScheduleWithNoDetailsDto>>>> GetDoctorScheduelData([FromBody] QueryRequest request)
         {
             try
@@ -101,6 +107,7 @@ namespace HIS.Scheduling.Infrastructure.Controllers
             }
         }
         [HttpGet("{Id}")]
+        [Authorize(Permissions.SchedulesView)]
         public async Task<ActionResult<ApiResponse<CreateSingleScheduleResponse>>> GetDoctorById(Guid Id)
         {
             try
@@ -118,6 +125,7 @@ namespace HIS.Scheduling.Infrastructure.Controllers
       
        
         [HttpGet]
+        [Authorize(Permissions.SchedulesView)]
         public async Task<ActionResult<ApiResponse<IEnumerable<ScheduleWithNoDetailsDto>>>> GetDoctorSchdeules()
         {
             try
@@ -133,6 +141,7 @@ namespace HIS.Scheduling.Infrastructure.Controllers
 
 
         [HttpPost("detail")]
+        [Authorize(Permissions.SchedulesManage)]
         public async Task<ActionResult<ApiResponse<DoctorSchedulesListDto>>> CreateDoctorScheduleDetail([FromBody] CreateDetailDto request)
         {
             try
@@ -147,6 +156,7 @@ namespace HIS.Scheduling.Infrastructure.Controllers
         }
 
         [HttpPut("detail/{Id}")]
+        [Authorize(Permissions.SchedulesManage)]
         public async Task<ActionResult<ApiResponse<DoctorSchedulesListDto>>> UpdateDoctorScheduleDetails([FromBody] UpdateDetailsDto request)
         {
             try
@@ -164,6 +174,7 @@ namespace HIS.Scheduling.Infrastructure.Controllers
        
 
         [HttpDelete("Detail/{Id}")]
+        [Authorize(Permissions.SchedulesManage)]
         public async Task<ActionResult<ApiResponse>> DeleteDoctorScheduleDetails(Guid Id)
         {
             try

@@ -4,6 +4,7 @@ using HIS.Infrastructure.Common.Web;
 using HIS.Practitioners.Application.Doctors.Commands;
 using HIS.Practitioners.Application.Doctors.Queries;
 using HIS.Practitioners.Contracts.Doctors;
+using HIS.Security.Contracts;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -25,6 +26,7 @@ public class DoctorController : BaseApiController
     /// Get doctor data with advanced filtering, sorting, and pagination
     /// </summary>
     [HttpPost("query")]
+    [Authorize(Permissions.DoctorsView)]
     public async Task<ActionResult<ApiResponse<PagedResult<DoctorDto>>>> GetDoctorData([FromBody] QueryRequest request)
     {
         try
@@ -43,6 +45,7 @@ public class DoctorController : BaseApiController
     /// Get all doctors with optional filtering
     /// </summary>
     [HttpGet]
+    [Authorize(Permissions.DoctorsView)]
     public async Task<ActionResult<ApiResponse<IEnumerable<DoctorDto>>>> GetDoctors(
         [FromQuery] bool activeOnly = true,
         [FromQuery] Guid? specialtyId = null,
@@ -57,6 +60,7 @@ public class DoctorController : BaseApiController
     /// Get doctor by ID
     /// </summary>
     [HttpGet("{id}")]
+    [Authorize(Permissions.DoctorsView)]
     public async Task<ActionResult<ApiResponse<DoctorDto>>> GetDoctor(Guid id)
     {
         var query = new GetDoctorByIdQuery(id);
@@ -72,6 +76,7 @@ public class DoctorController : BaseApiController
     /// Create a new doctor
     /// </summary>
     [HttpPost]
+    [Authorize(Permissions.DoctorsManage)]
     public async Task<ActionResult<ApiResponse<DoctorDto>>> CreateDoctor([FromBody] CreateDoctorDto createDoctorDto)
     {
         try
@@ -90,6 +95,7 @@ public class DoctorController : BaseApiController
     /// Update an existing doctor
     /// </summary>
     [HttpPut("{id}")]
+    [Authorize(Permissions.DoctorsManage)]
     public async Task<ActionResult<ApiResponse<DoctorDto>>> UpdateDoctor(Guid id, [FromBody] UpdateDoctorDto updateDoctorDto)
     {
         try
@@ -115,6 +121,7 @@ public class DoctorController : BaseApiController
     /// Delete a doctor (soft delete)
     /// </summary>
     [HttpDelete("{id}")]
+    [Authorize(Permissions.DoctorsManage)]
     public async Task<ActionResult<ApiResponse>> DeleteDoctor(Guid id)
     {
         try
@@ -139,6 +146,7 @@ public class DoctorController : BaseApiController
     /// Get all branches for a doctor
     /// </summary>
     [HttpGet("{doctorId}/branches")]
+    [Authorize(Permissions.DoctorsView)]
     public async Task<ActionResult<ApiResponse<IEnumerable<DoctorBranchDto>>>> GetDoctorBranches(Guid doctorId)
     {
         var query = new GetDoctorBranchesQuery(doctorId);
@@ -150,6 +158,7 @@ public class DoctorController : BaseApiController
     /// Add a branch to a doctor
     /// </summary>
     [HttpPost("{doctorId}/branches")]
+    [Authorize(Permissions.DoctorsManage)]
     public async Task<ActionResult<ApiResponse<DoctorBranchDto>>> CreateDoctorBranch(Guid doctorId, [FromBody] CreateDoctorBranchDto dto)
     {
         try
@@ -169,6 +178,7 @@ public class DoctorController : BaseApiController
     /// Delete a doctor branch (soft delete)
     /// </summary>
     [HttpDelete("branches/{id}")]
+    [Authorize(Permissions.DoctorsManage)]
     public async Task<ActionResult<ApiResponse>> DeleteDoctorBranch(Guid id)
     {
         var command = new DeleteDoctorBranchCommand(id);
@@ -188,6 +198,7 @@ public class DoctorController : BaseApiController
     /// Get all attachments for a doctor
     /// </summary>
     [HttpGet("{doctorId}/attachments")]
+    [Authorize(Permissions.DoctorsView)]
     public async Task<ActionResult<ApiResponse<IEnumerable<DoctorAttachmentDto>>>> GetDoctorAttachments(Guid doctorId)
     {
         var query = new GetDoctorAttachmentsQuery(doctorId);
@@ -199,6 +210,7 @@ public class DoctorController : BaseApiController
     /// Add an attachment to a doctor
     /// </summary>
     [HttpPost("{doctorId}/attachments")]
+    [Authorize(Permissions.DoctorsManage)]
     public async Task<ActionResult<ApiResponse<DoctorAttachmentDto>>> CreateDoctorAttachment(Guid doctorId, [FromBody] CreateDoctorAttachmentDto dto)
     {
         try
@@ -218,6 +230,7 @@ public class DoctorController : BaseApiController
     /// Delete a doctor attachment (soft delete)
     /// </summary>
     [HttpDelete("attachments/{id}")]
+    [Authorize(Permissions.DoctorsManage)]
     public async Task<ActionResult<ApiResponse>> DeleteDoctorAttachment(Guid id)
     {
         var command = new DeleteDoctorAttachmentCommand(id);

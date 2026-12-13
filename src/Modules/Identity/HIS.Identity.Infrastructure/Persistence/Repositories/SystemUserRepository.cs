@@ -51,6 +51,9 @@ public class SystemUserRepository : BaseRepository<SystemUser>, ISystemUserRepos
         return !await query.AnyAsync(cancellationToken);
     }
 
+    /// <summary>Counts deleted users too, so deleting everyone does not reopen registration.</summary>
+    public Task<bool> AnyAsync(CancellationToken cancellationToken = default) => _dbSet.AnyAsync(cancellationToken);
+
     public async Task<IEnumerable<SystemUser>> GetActiveUsersAsync(CancellationToken cancellationToken = default)
     {
         return await _context.Set<SystemUser>()

@@ -20,6 +20,9 @@ public class CreateRoleHandler : IRequestHandler<CreateRoleCommand, RoleDto>
 
     public async Task<RoleDto> Handle(CreateRoleCommand request, CancellationToken cancellationToken)
     {
+        if (Role.IsAdministratorName(request.Role.Name))
+            throw new InvalidOperationException(SecurityErrors.ReservedRoleName);
+
         // Check if role name already exists
         if (await _repository.RoleNameExistsAsync(request.Role.Name, cancellationToken: cancellationToken))
         {

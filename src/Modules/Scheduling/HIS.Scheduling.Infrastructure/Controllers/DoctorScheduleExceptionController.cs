@@ -1,9 +1,10 @@
-﻿using HIS.Contracts;
+using HIS.Contracts;
 using HIS.Contracts.Querying;
 using HIS.Infrastructure.Common.Web;
 using HIS.Scheduling.Application.DoctorScheduleExceptions.Commands;
 using HIS.Scheduling.Application.DoctorScheduleExceptions.Queries;
 using HIS.Scheduling.Contracts.DoctorScheduleExceptions;
+using HIS.Security.Contracts;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -22,6 +23,7 @@ namespace HIS.Scheduling.Infrastructure.Controllers
             this.mediator = mediator;
         }
         [HttpPost]
+        [Authorize(Permissions.SchedulesManage)]
         public async Task<ActionResult<ApiResponse<DoctorScheduleExceptionResponseDto>>> CreateDoctorScheduleException([FromBody] CreateDoctorScheduleExceptionDto request)
         {
             try
@@ -35,6 +37,7 @@ namespace HIS.Scheduling.Infrastructure.Controllers
             }
         }
         [HttpPut("{Id}")]
+        [Authorize(Permissions.SchedulesManage)]
         public async Task<ActionResult<ApiResponse<DoctorScheduleExceptionResponseDto>>> UpdateDoctorSchedule(Guid Id, [FromBody] UpdateDoctorScheduleExceptionDto request)
         {
             try
@@ -52,6 +55,7 @@ namespace HIS.Scheduling.Infrastructure.Controllers
 
         }
         [HttpDelete("{Id}")]
+        [Authorize(Permissions.SchedulesManage)]
         public async Task<ActionResult<ApiResponse>> DeleteDoctorScheduleException(Guid Id)
         {
             try
@@ -68,6 +72,7 @@ namespace HIS.Scheduling.Infrastructure.Controllers
 
         }
         [HttpPost("query")]
+        [Authorize(Permissions.SchedulesView)]
         public async Task<ActionResult<ApiResponse<PagedResult<DoctorScheduleExceptionResponseDto>>>> GetDoctorScheduelExceptionsData([FromBody] QueryRequest request)
         {
             try
@@ -81,6 +86,7 @@ namespace HIS.Scheduling.Infrastructure.Controllers
             }
         }
         [HttpGet("{Id}")]
+        [Authorize(Permissions.SchedulesView)]
         public async Task<ActionResult<ApiResponse<DoctorScheduleExceptionResponseDto>>> GetDoctorScheduelExceptionById(Guid Id)
         {
             var ScheduelException = await mediator.Send(new GetDoctorScheduelExceptionByIdQuery(Id));
@@ -89,6 +95,7 @@ namespace HIS.Scheduling.Infrastructure.Controllers
             return SuccessResponse(ScheduelException, "DoctorScheduel data retrieved successfully");
         }
         [HttpGet]
+        [Authorize(Permissions.SchedulesView)]
         public async Task<ActionResult<ApiResponse<IEnumerable<DoctorScheduleExceptionResponseDto>>>> GetdoctorSchdeulesException
           (
             [FromQuery] Guid? DoctorId,

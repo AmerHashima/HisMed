@@ -16,12 +16,16 @@ internal sealed class UserRoleReader(IIdentityReferenceService identities, HISDb
         if (await identities.FindAsync(userId, cancellationToken) is not { IsActive: true } user)
             return null;
 
-        var roleName = await context.Set<Role>()
-            .AsNoTracking()
-            .Where(role => role.Oid == user.RoleId)
-            .Select(role => role.Name)
-            .SingleOrDefaultAsync(cancellationToken);
-
-        return new UserRole(user.RoleId, roleName);
+        return new UserRole(
+            user.RoleId,
+            user.RoleId is { } roleId ? await GetRoleNameAsync(roleId, cancellationToken) : null);
     }
+
+    /// <returns>Null when the role does not exist or was deleted.</returns>
+    public Task<string?> GetRoleNameAsync(Guid roleId, CancellationToken cancellationToken) =>
+        context.Set<Role>()
+            .AsNoTracking()
+            .Where(role => role.Oid == roleId && !role.IsDeleted)
+            .Select(role => (string?)role.Name)
+            .SingleOrDefaultAsync(cancellationToken);
 }

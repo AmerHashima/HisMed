@@ -15,6 +15,12 @@ public class UpdateHospitalBranchDto
     [StringLength(100, ErrorMessage = "Branch name cannot exceed 100 characters")]
     public string Name { get; set; } = string.Empty;
 
+    [StringLength(100, ErrorMessage = "Arabic name cannot exceed 100 characters")]
+    public string? NameAr { get; set; }
+
+    [StringLength(20, ErrorMessage = "Phone number cannot exceed 20 characters")]
+    public string? PhoneNumber { get; set; }
+
     [StringLength(200, ErrorMessage = "Address cannot exceed 200 characters")]
     public string? Address { get; set; }
 

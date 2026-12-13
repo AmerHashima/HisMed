@@ -15,6 +15,12 @@ public class HospitalBranch : BaseEntity
     [MaxLength(100)]
     public string Name { get; set; } = string.Empty;
 
+    [MaxLength(100)]
+    public string? NameAr { get; set; }
+
+    [MaxLength(20)]
+    public string? PhoneNumber { get; set; }
+
     [MaxLength(200)]
     public string? Address { get; set; }
 

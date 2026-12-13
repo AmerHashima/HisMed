@@ -4,24 +4,19 @@ using MediatR;
 
 namespace HIS.Identity.Application.SystemUsers.Handlers;
 
-public class DeleteSystemUserHandler : IRequestHandler<DeleteSystemUserCommand, bool>
+public sealed class DeleteSystemUserHandler(ISystemUserRepository users, ISessionService sessions, IUserAccountGuard guard)
+    : IRequestHandler<DeleteSystemUserCommand, bool>
 {
-    private readonly ISystemUserRepository _repository;
-
-    public DeleteSystemUserHandler(ISystemUserRepository repository)
-    {
-        _repository = repository;
-    }
-
     public async Task<bool> Handle(DeleteSystemUserCommand request, CancellationToken cancellationToken)
     {
-        var existingUser = await _repository.GetByIdAsync(request.Id, cancellationToken);
-        if (existingUser == null)
-        {
+        if (await users.GetByIdAsync(request.Id, cancellationToken) is not { } user)
             return false;
-        }
+        if (guard.IsCurrentUser(user.Oid))
+            throw new InvalidOperationException(IdentityMessages.CannotDisableOwnAccount);
+        await guard.EnsureCanManageRoleAsync(user.RoleId, cancellationToken);
 
-        await _repository.DeleteAsync(request.Id, cancellationToken);
+        await users.DeleteAsync(user.Oid, cancellationToken);
+        await sessions.RevokeAllAsync(user.Oid, "Account deleted", cancellationToken: cancellationToken);
         return true;
     }
 }

@@ -1,3 +1,4 @@
+using HIS.Core.Contracts;
 using HIS.Patients.Application.Abstractions;
 using HIS.Patients.Application.Patients.Commands;
 using HIS.Patients.Contracts.Patients;
@@ -15,6 +16,7 @@ public class CreateFullPatientHandler : IRequestHandler<CreateFullPatientCommand
     private readonly IPatientAttachmentRepository _attachmentRepository;
     private readonly IPatientInsuranceRepository _insuranceRepository;
     private readonly IPatientValidationService _validationService;
+    private readonly INumberSequenceService _sequences;
     private readonly IMapper _mapper;
 
     public CreateFullPatientHandler(
@@ -24,6 +26,7 @@ public class CreateFullPatientHandler : IRequestHandler<CreateFullPatientCommand
         IPatientAttachmentRepository attachmentRepository,
         IPatientInsuranceRepository insuranceRepository,
         IPatientValidationService validationService,
+        INumberSequenceService sequences,
         IMapper mapper)
     {
         _patientRepository = patientRepository;
@@ -32,6 +35,7 @@ public class CreateFullPatientHandler : IRequestHandler<CreateFullPatientCommand
         _attachmentRepository = attachmentRepository;
         _insuranceRepository = insuranceRepository;
         _validationService = validationService;
+        _sequences = sequences;
         _mapper = mapper;
     }
 
@@ -49,8 +53,7 @@ public class CreateFullPatientHandler : IRequestHandler<CreateFullPatientCommand
             throw new InvalidOperationException("Patient with this identity number already exists");
         }
 
-        // Generate unique MRN
-        var mrn = await GenerateUniqueMRNAsync(cancellationToken);
+        var mrn = await _sequences.NextFileNumberAsync(_patientRepository, dto.BranchId, cancellationToken);
 
         // Map and create patient
         var patient = _mapper.Map<Patient>(dto);
@@ -118,34 +121,5 @@ public class CreateFullPatientHandler : IRequestHandler<CreateFullPatientCommand
         result.Insurances = _mapper.Map<List<PatientInsuranceDto>>(createdInsurances);
 
         return result;
-    }
-
-    private async Task<string> GenerateUniqueMRNAsync(CancellationToken cancellationToken)
-    {
-        string mrn;
-        int attempts = 0;
-        const int maxAttempts = 10;
-
-        do
-        {
-            mrn = GenerateMRN();
-            attempts++;
-
-            if (attempts >= maxAttempts)
-            {
-                throw new InvalidOperationException("Unable to generate unique MRN after multiple attempts");
-            }
-        }
-        while (await _patientRepository.MRNExistsAsync(mrn, cancellationToken));
-
-        return mrn;
-    }
-
-    private static string GenerateMRN()
-    {
-        var today = DateTime.Now;
-        var dateStr = today.ToString("yyyyMMdd");
-        var random = Random.Shared.Next(100000, 999999);
-        return $"MRN{dateStr}{random}";
     }
 }

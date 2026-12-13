@@ -4,6 +4,7 @@ using HIS.Infrastructure.Common.Web;
 using HIS.Organization.Application.HospitalBranches.Commands;
 using HIS.Organization.Application.HospitalBranches.Queries;
 using HIS.Organization.Contracts.HospitalBranches;
+using HIS.Security.Contracts;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -27,6 +28,7 @@ public class HospitalBranchController : BaseApiController
     /// <param name="request">Query request with filters, sorting, and pagination</param>
     /// <returns>Paginated hospital branch data</returns>
     [HttpPost("query")]
+    [Authorize(Permissions.BranchesView)]
     public async Task<ActionResult<ApiResponse<PagedResult<HospitalBranchDto>>>> GetBranchData([FromBody] QueryRequest request)
     {
         try
@@ -47,6 +49,7 @@ public class HospitalBranchController : BaseApiController
     /// <param name="activeOnly">Return only active branches</param>
     /// <returns>List of hospital branches</returns>
     [HttpGet]
+    [Authorize(Permissions.BranchesView)]
     public async Task<ActionResult<ApiResponse<IEnumerable<HospitalBranchDto>>>> GetBranches([FromQuery] bool activeOnly = true)
     {
         var query = new GetHospitalBranchListQuery(activeOnly);
@@ -60,6 +63,7 @@ public class HospitalBranchController : BaseApiController
     /// <param name="id">Branch ID</param>
     /// <returns>Branch details</returns>
     [HttpGet("{id}")]
+    [Authorize(Permissions.BranchesView)]
     public async Task<ActionResult<ApiResponse<HospitalBranchDto>>> GetBranch(Guid id)
     {
         var query = new GetHospitalBranchByIdQuery(id);
@@ -77,6 +81,7 @@ public class HospitalBranchController : BaseApiController
     /// <param name="createBranchDto">Branch creation data</param>
     /// <returns>Created branch</returns>
     [HttpPost]
+    [Authorize(Permissions.BranchesManage)]
     
     public async Task<ActionResult<ApiResponse<HospitalBranchDto>>> CreateBranch([FromBody] CreateHospitalBranchDto createBranchDto)
     {
@@ -99,6 +104,7 @@ public class HospitalBranchController : BaseApiController
     /// <param name="updateBranchDto">Branch update data</param>
     /// <returns>Updated branch</returns>
     [HttpPut("{id}")]
+    [Authorize(Permissions.BranchesManage)]
     
     public async Task<ActionResult<ApiResponse<HospitalBranchDto>>> UpdateBranch(Guid id, [FromBody] UpdateHospitalBranchDto updateBranchDto)
     {
@@ -127,6 +133,7 @@ public class HospitalBranchController : BaseApiController
     /// <param name="id">Branch ID</param>
     /// <returns>Success response</returns>
     [HttpDelete("{id}")]
+    [Authorize(Permissions.BranchesManage)]
     
     public async Task<ActionResult<ApiResponse>> DeleteBranch(Guid id)
     {

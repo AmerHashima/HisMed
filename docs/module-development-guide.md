@@ -29,6 +29,7 @@ src/Modules/{Module}/
 ```csharp
 services.AddModuleApplication(typeof(PatientProfile).Assembly);    // MediatR + validators + mappings
 services.AddModuleModel<PatientsModelConfiguration>();             // جداول الـModule في HISDbContext المشترك
+services.AddModuleDbContext<CoreDbContext>(configuration, "core");    // السياق المستقل: للجداول الجديدة دائمًا
 services.AddModuleSeeder<...>();                                   // اختياري
 services.AddModuleControllers(typeof(PatientsModule).Assembly);    // فقط إن بقيت MVC Controllers
 ```

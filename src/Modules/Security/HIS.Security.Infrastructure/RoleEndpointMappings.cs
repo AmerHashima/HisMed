@@ -3,6 +3,7 @@ using HIS.Contracts;
 using HIS.Infrastructure.Common.Web;
 using HIS.Security.Application.Roles.Commands;
 using HIS.Security.Application.Roles.Queries;
+using HIS.Security.Contracts;
 using HIS.Security.Contracts.Roles;
 using MediatR;
 
@@ -13,15 +14,14 @@ internal static class RoleEndpointMappings
     public static void Map(IEndpointRouteBuilder endpoints)
     {
         var group = endpoints.MapGroup("/api/Role")
-            .WithTags("Role")
-            .RequireAuthorization();
+            .WithTags("Role");
 
-        group.MapPost("/query", Query);
-        group.MapGet("", GetAll);
-        group.MapGet("/{id:guid}", GetById);
-        group.MapPost("", Create).ValidateBody<CreateRoleDto>();
-        group.MapPut("/{id:guid}", Update).ValidateBody<UpdateRoleDto>();
-        group.MapDelete("/{id:guid}", Delete);
+        group.MapPost("/query", Query).RequireAuthorization(Permissions.RolesView);
+        group.MapGet("", GetAll).RequireAuthorization(Permissions.RolesView);
+        group.MapGet("/{id:guid}", GetById).RequireAuthorization(Permissions.RolesView);
+        group.MapPost("", Create).ValidateBody<CreateRoleDto>().RequireAuthorization(Permissions.RolesCreate);
+        group.MapPut("/{id:guid}", Update).ValidateBody<UpdateRoleDto>().RequireAuthorization(Permissions.RolesUpdate);
+        group.MapDelete("/{id:guid}", Delete).RequireAuthorization(Permissions.RolesDelete);
     }
 
     private static async Task<IResult> Query(
@@ -120,6 +120,10 @@ internal static class RoleEndpointMappings
             return deleted
                 ? Ok<object?>(null, "Role deleted successfully", context)
                 : Error<object?>("Role not found", StatusCodes.Status404NotFound, context);
+        }
+        catch (InvalidOperationException exception)
+        {
+            return Error<object?>(exception.Message, StatusCodes.Status400BadRequest, context);
         }
         catch (Exception exception)
         {

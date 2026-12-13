@@ -1,38 +1,16 @@
-﻿using FluentAssertions;
-using HIS.Infrastructure.Common.Persistence;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
+using FluentAssertions;
 using System.Net;
 using System.Net.Http.Json;
-using Microsoft.EntityFrameworkCore.InMemory;
-using Microsoft.EntityFrameworkCore.Infrastructure;
 namespace HIS.IntegrationTests;
 
-public class BasicIntegrationTests : IClassFixture<WebApplicationFactory<Program>>
+public class BasicIntegrationTests : IClassFixture<HisApiFactory>
 {
-    private readonly WebApplicationFactory<Program> _factory;
+    private readonly HisApiFactory _factory;
     private readonly HttpClient _client;
 
-    public BasicIntegrationTests(WebApplicationFactory<Program> factory)
+    public BasicIntegrationTests(HisApiFactory factory)
     {
-        _factory = factory.WithWebHostBuilder(builder =>
-        {
-            builder.UseEnvironment("Testing");
-            builder.ConfigureServices(services =>
-            {
-                // Replace the database with in-memory database for testing
-                services.RemoveAll<DbContextOptions<HISDbContext>>();
-                services.RemoveAll<IDbContextOptionsConfiguration<HISDbContext>>();
-
-                services.AddDbContext<HISDbContext>(options =>
-                {
-                    options.UseInMemoryDatabase("TestDatabase");
-                });
-            });
-        });
+        _factory = factory;
 
         _client = _factory.CreateClient();
     }

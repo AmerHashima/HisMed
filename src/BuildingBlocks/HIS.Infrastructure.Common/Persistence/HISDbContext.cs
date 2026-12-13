@@ -1,4 +1,3 @@
-using HIS.SharedKernel;
 using Microsoft.EntityFrameworkCore;
 
 namespace HIS.Infrastructure.Common.Persistence;
@@ -18,23 +17,5 @@ public sealed class HISDbContext(
 
         foreach (var configuration in moduleConfigurations)
             configuration.Configure(modelBuilder);
-    }
-
-    public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
-    {
-        foreach (var entry in ChangeTracker.Entries<BaseEntity>())
-        {
-            switch (entry.State)
-            {
-                case EntityState.Added:
-                    entry.Entity.CreatedAt = DateTime.UtcNow;
-                    break;
-                case EntityState.Modified:
-                    entry.Entity.UpdatedAt = DateTime.UtcNow;
-                    break;
-            }
-        }
-
-        return base.SaveChangesAsync(cancellationToken);
     }
 }

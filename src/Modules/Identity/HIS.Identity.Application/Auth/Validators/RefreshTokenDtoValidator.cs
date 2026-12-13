@@ -1,18 +1,13 @@
-using HIS.Identity.Contracts.Auth;
 using FluentValidation;
+using HIS.Identity.Contracts.Auth;
+using HIS.SharedKernel;
 
 namespace HIS.Identity.Application.Auth.Validators;
 
 public class RefreshTokenDtoValidator : AbstractValidator<RefreshTokenDto>
 {
-    public RefreshTokenDtoValidator()
-    {
-        RuleFor(x => x.Token)
-            .NotEmpty()
-            .WithMessage("Token is required");
-
+    public RefreshTokenDtoValidator() =>
         RuleFor(x => x.RefreshToken)
             .NotEmpty()
-            .WithMessage("Refresh token is required");
-    }
+            .WithMessage(_ => LocalizedText.Pick("Refresh token is required", "رمز تجديد الجلسة مطلوب"));
 }

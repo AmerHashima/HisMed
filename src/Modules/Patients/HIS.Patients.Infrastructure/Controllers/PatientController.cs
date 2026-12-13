@@ -4,6 +4,7 @@ using HIS.Infrastructure.Common.Web;
 using HIS.Patients.Application.Patients.Commands;
 using HIS.Patients.Application.Patients.Queries;
 using HIS.Patients.Contracts.Patients;
+using HIS.Security.Contracts;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -27,6 +28,7 @@ public class PatientController : BaseApiController
     /// <param name="request">Query request with filters, sorting, and pagination</param>
     /// <returns>Paginated patient data</returns>
     [HttpPost("query")]
+    [Authorize(Permissions.PatientsView)]
     public async Task<ActionResult<ApiResponse<PagedResult<PatientDto>>>> GetPatientData([FromBody] QueryRequest request)
     {
         try
@@ -45,6 +47,7 @@ public class PatientController : BaseApiController
     /// Get all patients with optional filtering
     /// </summary>
     [HttpGet]
+    [Authorize(Permissions.PatientsView)]
     public async Task<ActionResult<ApiResponse<IEnumerable<PatientDto>>>> GetPatients(
         [FromQuery] string? searchTerm = null,
         [FromQuery] bool includeInactive = false,
@@ -75,6 +78,7 @@ public class PatientController : BaseApiController
     /// <param name="id">Patient ID</param>
     /// <returns>Patient details</returns>
     [HttpGet("{id}")]
+    [Authorize(Permissions.PatientsView)]
     public async Task<ActionResult<ApiResponse<PatientDto>>> GetPatient(Guid id)
     {
         var query = new GetPatientByIdQuery(id);
@@ -92,6 +96,7 @@ public class PatientController : BaseApiController
     /// <param name="mrn">Medical Record Number</param>
     /// <returns>Patient details</returns>
     [HttpGet("by-mrn/{mrn}")]
+    [Authorize(Permissions.PatientsView)]
     public async Task<ActionResult<ApiResponse<PatientDto>>> GetPatientByMRN(string mrn)
     {
         var query = new GetPatientByMRNQuery(mrn);
@@ -109,6 +114,7 @@ public class PatientController : BaseApiController
     /// <param name="createPatientDto">Patient creation data</param>
     /// <returns>Created patient</returns>
     [HttpPost]
+    [Authorize(Permissions.PatientsCreate)]
     public async Task<ActionResult<ApiResponse<PatientDto>>> CreatePatient([FromBody] CreatePatientDto createPatientDto)
     {
         try
@@ -129,6 +135,7 @@ public class PatientController : BaseApiController
     /// <param name="dto">Full patient creation data including sub-entities</param>
     /// <returns>Created patient with all related data</returns>
     [HttpPost("full")]
+    [Authorize(Permissions.PatientsCreate)]
     public async Task<ActionResult<ApiResponse<FullPatientDto>>> CreateFullPatient([FromBody] CreateFullPatientDto dto)
     {
         try
@@ -150,6 +157,7 @@ public class PatientController : BaseApiController
     /// <param name="updatePatientDto">Patient update data</param>
     /// <returns>Updated patient</returns>
     [HttpPut("{id}")]
+    [Authorize(Permissions.PatientsUpdate)]
     public async Task<ActionResult<ApiResponse<PatientDto>>> UpdatePatient(Guid id, [FromBody] UpdatePatientDto updatePatientDto)
     {
         try
@@ -177,6 +185,7 @@ public class PatientController : BaseApiController
     /// <param name="id">Patient ID</param>
     /// <returns>Success response</returns>
     [HttpDelete("{id}")]
+    [Authorize(Permissions.PatientsDelete)]
     public async Task<ActionResult<ApiResponse>> DeletePatient(Guid id)
     {
         try
@@ -201,6 +210,7 @@ public class PatientController : BaseApiController
     /// Get all addresses for a patient
     /// </summary>
     [HttpGet("{patientId}/addresses")]
+    [Authorize(Permissions.PatientsView)]
     public async Task<ActionResult<ApiResponse<IEnumerable<PatientAddressDto>>>> GetPatientAddresses(Guid patientId)
     {
         var query = new GetPatientAddressesQuery(patientId);
@@ -212,6 +222,7 @@ public class PatientController : BaseApiController
     /// Add an address to a patient
     /// </summary>
     [HttpPost("{patientId}/addresses")]
+    [Authorize(Permissions.PatientsUpdate)]
     public async Task<ActionResult<ApiResponse<PatientAddressDto>>> CreatePatientAddress(Guid patientId, [FromBody] CreatePatientAddressDto dto)
     {
         try
@@ -231,6 +242,7 @@ public class PatientController : BaseApiController
     /// Delete a patient address (soft delete)
     /// </summary>
     [HttpDelete("addresses/{id}")]
+    [Authorize(Permissions.PatientsUpdate)]
     public async Task<ActionResult<ApiResponse>> DeletePatientAddress(Guid id)
     {
         var command = new DeletePatientAddressCommand(id);
@@ -250,6 +262,7 @@ public class PatientController : BaseApiController
     /// Get all contacts for a patient
     /// </summary>
     [HttpGet("{patientId}/contacts")]
+    [Authorize(Permissions.PatientsView)]
     public async Task<ActionResult<ApiResponse<IEnumerable<PatientContactDto>>>> GetPatientContacts(Guid patientId)
     {
         var query = new GetPatientContactsQuery(patientId);
@@ -261,6 +274,7 @@ public class PatientController : BaseApiController
     /// Add a contact to a patient
     /// </summary>
     [HttpPost("{patientId}/contacts")]
+    [Authorize(Permissions.PatientsUpdate)]
     public async Task<ActionResult<ApiResponse<PatientContactDto>>> CreatePatientContact(Guid patientId, [FromBody] CreatePatientContactDto dto)
     {
         try
@@ -280,6 +294,7 @@ public class PatientController : BaseApiController
     /// Delete a patient contact (soft delete)
     /// </summary>
     [HttpDelete("contacts/{id}")]
+    [Authorize(Permissions.PatientsUpdate)]
     public async Task<ActionResult<ApiResponse>> DeletePatientContact(Guid id)
     {
         var command = new DeletePatientContactCommand(id);
@@ -299,6 +314,7 @@ public class PatientController : BaseApiController
     /// Get all attachments for a patient
     /// </summary>
     [HttpGet("{patientId}/attachments")]
+    [Authorize(Permissions.PatientsView)]
     public async Task<ActionResult<ApiResponse<IEnumerable<PatientAttachmentDto>>>> GetPatientAttachments(Guid patientId)
     {
         var query = new GetPatientAttachmentsQuery(patientId);
@@ -310,6 +326,7 @@ public class PatientController : BaseApiController
     /// Add an attachment to a patient
     /// </summary>
     [HttpPost("{patientId}/attachments")]
+    [Authorize(Permissions.PatientsUpdate)]
     public async Task<ActionResult<ApiResponse<PatientAttachmentDto>>> CreatePatientAttachment(Guid patientId, [FromBody] CreatePatientAttachmentDto dto)
     {
         try
@@ -329,6 +346,7 @@ public class PatientController : BaseApiController
     /// Delete a patient attachment (soft delete)
     /// </summary>
     [HttpDelete("attachments/{id}")]
+    [Authorize(Permissions.PatientsUpdate)]
     public async Task<ActionResult<ApiResponse>> DeletePatientAttachment(Guid id)
     {
         var command = new DeletePatientAttachmentCommand(id);
@@ -348,6 +366,7 @@ public class PatientController : BaseApiController
     /// Get all insurances for a patient
     /// </summary>
     [HttpGet("{patientId}/insurances")]
+    [Authorize(Permissions.PatientsView)]
     public async Task<ActionResult<ApiResponse<IEnumerable<PatientInsuranceDto>>>> GetPatientInsurances(Guid patientId)
     {
         var query = new GetPatientInsurancesQuery(patientId);
@@ -359,6 +378,7 @@ public class PatientController : BaseApiController
     /// Add an insurance to a patient
     /// </summary>
     [HttpPost("{patientId}/insurances")]
+    [Authorize(Permissions.PatientsUpdate)]
     public async Task<ActionResult<ApiResponse<PatientInsuranceDto>>> CreatePatientInsurance(Guid patientId, [FromBody] CreatePatientInsuranceDto dto)
     {
         try
@@ -378,6 +398,7 @@ public class PatientController : BaseApiController
     /// Delete a patient insurance (soft delete)
     /// </summary>
     [HttpDelete("insurances/{id}")]
+    [Authorize(Permissions.PatientsUpdate)]
     public async Task<ActionResult<ApiResponse>> DeletePatientInsurance(Guid id)
     {
         var command = new DeletePatientInsuranceCommand(id);

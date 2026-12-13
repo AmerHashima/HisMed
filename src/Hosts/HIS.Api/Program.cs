@@ -5,8 +5,10 @@ using HIS.Clinical.Infrastructure;
 using HIS.Contracts;
 using HIS.Contracts.Localization;
 using HIS.Core.Infrastructure;
+using HIS.Identity.Contracts;
 using HIS.Identity.Infrastructure;
 using HIS.Infrastructure.Common.Persistence;
+using HIS.Infrastructure.Common.Web;
 using HIS.Localization.Infrastructure;
 using HIS.Organization.Infrastructure;
 using HIS.Patients.Infrastructure;
@@ -35,9 +37,9 @@ try
     builder.Services.AddLocalizationModule();
     builder.Services.AddCoreModule(builder.Configuration);
     builder.Services.AddReferenceDataModule();
-    builder.Services.AddSecurityModule();
-    builder.Services.AddIdentityModule();
-    builder.Services.AddOrganizationModule();
+    builder.Services.AddSecurityModule(builder.Configuration);
+    builder.Services.AddIdentityModule(builder.Configuration);
+    builder.Services.AddOrganizationModule(builder.Configuration);
     builder.Services.AddPatientsModule();
     builder.Services.AddPractitionersModule();
     builder.Services.AddSchedulingModule();
@@ -121,8 +123,6 @@ try
         throw new InvalidOperationException("JWT Audience is not configured in appsettings.json");
     }
 
-    Console.WriteLine($"JWT Configuration - Issuer: {issuer}, Audience: {audience}, KeyLength: {secretKey.Length}");
-
     builder.Services.AddAuthentication(options =>
     {
         options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
@@ -199,22 +199,23 @@ try
                 });
                 return context.Response.WriteAsync(result);
             },
-            OnTokenValidated = context =>
+            // A signed token is not enough: its session may have been ended by logout, a password change or an administrator.
+            OnTokenValidated = async context =>
             {
-                var logger = context.HttpContext.RequestServices.GetRequiredService<ILogger<Program>>();
-                var userName = context.Principal?.Identity?.Name ?? "Unknown";
-                logger.LogInformation("Token validated successfully for user: {UserName}", userName);
-                return Task.CompletedTask;
+                var sessions = context.HttpContext.RequestServices.GetRequiredService<ISessionValidator>();
+                if (context.Principal?.GetUserId() is not { } userId ||
+                    context.Principal.GetSessionId() is not { } sessionId ||
+                    !await sessions.IsActiveAsync(userId, sessionId, context.HttpContext.RequestAborted))
+                    context.Fail("The session has ended");
             },
-            OnMessageReceived = context =>
+            OnForbidden = context =>
             {
-                var logger = context.HttpContext.RequestServices.GetRequiredService<ILogger<Program>>();
-                var token = context.Request.Headers["Authorization"].ToString();
-                if (!string.IsNullOrEmpty(token))
-                {
-                    logger.LogInformation("Received token: {Token}", token.Substring(0, Math.Min(50, token.Length)) + "...");
-                }
-                return Task.CompletedTask;
+                var localizer = context.HttpContext.RequestServices.GetRequiredService<IApiLocalizer>();
+                return context.Response.WriteAsJsonAsync(
+                    ApiResponse.Fail(localizer["Forbidden"], statusCode: StatusCodes.Status403Forbidden) with
+                    {
+                        TraceId = context.HttpContext.TraceIdentifier
+                    });
             }
         };
     });
@@ -347,9 +348,11 @@ try
 
     app.MapControllers();
     app.MapLocalizationEndpoints();
+    app.MapCoreEndpoints();
     app.MapReferenceDataEndpoints();
     app.MapSecurityEndpoints();
     app.MapIdentityEndpoints();
+    app.MapOrganizationEndpoints();
 
     // --------------------------
     // Log startup information

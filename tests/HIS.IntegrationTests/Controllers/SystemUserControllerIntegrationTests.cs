@@ -1,15 +1,14 @@
 using FluentAssertions;
-using Microsoft.AspNetCore.Mvc.Testing;
 using System.Net;
 
 namespace HIS.IntegrationTests.Controllers;
 
-public class SystemUserControllerIntegrationTests : IClassFixture<WebApplicationFactory<Program>>
+public class SystemUserControllerIntegrationTests : IClassFixture<HisApiFactory>
 {
-    private readonly WebApplicationFactory<Program> _factory;
+    private readonly HisApiFactory _factory;
     private readonly HttpClient _client;
 
-    public SystemUserControllerIntegrationTests(WebApplicationFactory<Program> factory)
+    public SystemUserControllerIntegrationTests(HisApiFactory factory)
     {
         _factory = factory;
         _client = _factory.CreateClient();

@@ -3,6 +3,7 @@ using HIS.Infrastructure.Common.Web;
 using HIS.Scheduling.Application.Appointments.Commands;
 using HIS.Scheduling.Application.Appointments.Queries;
 using HIS.Scheduling.Contracts.Appointments;
+using HIS.Security.Contracts;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -24,6 +25,7 @@ public class AppointmentController : BaseApiController
     /// Get appointments with optional filtering
     /// </summary>
     [HttpGet]
+    [Authorize(Permissions.AppointmentsView)]
     public async Task<ActionResult<ApiResponse<IEnumerable<AppointmentDto>>>> GetAppointments(
         [FromQuery] Guid? patientId = null,
         [FromQuery] Guid? doctorId = null,
@@ -41,6 +43,7 @@ public class AppointmentController : BaseApiController
     /// Get appointment by ID
     /// </summary>
     [HttpGet("{id}")]
+    [Authorize(Permissions.AppointmentsView)]
     public async Task<ActionResult<ApiResponse<AppointmentDto>>> GetAppointment(Guid id)
     {
         var query = new GetAppointmentByIdQuery(id);
@@ -56,6 +59,7 @@ public class AppointmentController : BaseApiController
     /// Create a new appointment
     /// </summary>
     [HttpPost]
+    [Authorize(Permissions.AppointmentsCreate)]
     public async Task<ActionResult<ApiResponse<AppointmentDto>>> CreateAppointment([FromBody] CreateAppointmentDto createAppointmentDto)
     {
         try
@@ -74,6 +78,7 @@ public class AppointmentController : BaseApiController
     /// Update an existing appointment
     /// </summary>
     [HttpPut("{id}")]
+    [Authorize(Permissions.AppointmentsUpdate)]
     public async Task<ActionResult<ApiResponse<AppointmentDto>>> UpdateAppointment(Guid id, [FromBody] UpdateAppointmentDto updateAppointmentDto)
     {
         try
@@ -95,21 +100,10 @@ public class AppointmentController : BaseApiController
     /// Cancel an appointment
     /// </summary>
     [HttpPost("{id}/cancel")]
+    [Authorize(Permissions.AppointmentsCancel)]
     public async Task<ActionResult<ApiResponse>> CancelAppointment(Guid id, [FromQuery] string? reason = null)
     {
-        try
-        {
-            var command = new CancelAppointmentCommand(id, reason);
-            var result = await _mediator.Send(command);
-
-            if (!result)
-                return ErrorResponse("Appointment not found", 404);
-
-            return SuccessResponse("Appointment cancelled successfully");
-        }
-        catch (Exception ex)
-        {
-            return ErrorResponse($"Error cancelling appointment: {ex.Message}", 500);
-        }
+        await _mediator.Send(new CancelAppointmentCommand(id, reason));
+        return SuccessResponse("Appointment cancelled successfully");
     }
 }

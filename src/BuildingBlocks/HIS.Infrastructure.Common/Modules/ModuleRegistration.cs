@@ -4,7 +4,10 @@ using HIS.Application.Common;
 using HIS.Application.Common.Querying;
 using HIS.Infrastructure.Common.Persistence;
 using HIS.Infrastructure.Common.Querying;
+using HIS.Infrastructure.Common.Web;
+using HIS.SharedKernel;
 using MediatR;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace HIS.Infrastructure.Common.Modules;
@@ -27,6 +30,39 @@ public static class ModuleRegistration
         where TConfiguration : class, IModuleModelConfiguration
     {
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IModuleModelConfiguration, TConfiguration>());
+        return services;
+    }
+
+    /// <summary>
+    /// Registers a DbContext that the module owns alone, with its own schema and migration history.
+    /// Its migrations live in the assembly of <typeparamref name="TContext"/>.
+    /// </summary>
+    public static IServiceCollection AddModuleDbContext<TContext>(
+        this IServiceCollection services,
+        IConfiguration configuration,
+        string schema)
+        where TContext : DbContext
+    {
+        services.AddCurrentUser();
+        services.AddDbContext<TContext>((provider, options) => options
+            .UseSqlServer(
+                configuration.GetConnectionString("DefaultConnection"),
+                sql =>
+                {
+                    sql.MigrationsHistoryTable("__EFMigrationsHistory", schema);
+                    sql.EnableRetryOnFailure(5, TimeSpan.FromSeconds(30), null);
+                })
+            .AddInterceptors(provider.GetRequiredService<AuditStampInterceptor>()));
+        services.AddSingleton(new ModuleDbContext(typeof(TContext)));
+        return services;
+    }
+
+    /// <summary>Registers the current user and the interceptor that stamps saved entities with it.</summary>
+    public static IServiceCollection AddCurrentUser(this IServiceCollection services)
+    {
+        services.AddHttpContextAccessor();
+        services.TryAddScoped<ICurrentUser, HttpCurrentUser>();
+        services.TryAddScoped<AuditStampInterceptor>();
         return services;
     }
 
