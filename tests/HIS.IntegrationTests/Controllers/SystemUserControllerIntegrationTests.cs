@@ -38,7 +38,8 @@ public class SystemUserControllerIntegrationTests : IClassFixture<WebApplication
 
         // Assert
         // ASP.NET Core routing will return 404 for invalid GUID format in route constraints
-        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        // Authentication runs before endpoint selection, so a protected route may return 401 first.
+        response.StatusCode.Should().BeOneOf(HttpStatusCode.NotFound, HttpStatusCode.Unauthorized);
     }
 
     [Fact]

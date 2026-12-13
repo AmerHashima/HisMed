@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\HIS.SharedKernel\HIS.SharedKernel.csproj" />
+    <ProjectReference Include="..\..\Organization\HIS.Organization.Domain\HIS.Organization.Domain.csproj" />
+    <ProjectReference Include="..\..\Patients\HIS.Patients.Domain\HIS.Patients.Domain.csproj" />
+    <ProjectReference Include="..\..\Practitioners\HIS.Practitioners.Domain\HIS.Practitioners.Domain.csproj" />
+    <ProjectReference Include="..\..\Scheduling\HIS.Scheduling.Domain\HIS.Scheduling.Domain.csproj" />
+  </ItemGroup>
+
+</Project>

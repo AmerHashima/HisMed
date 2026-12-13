@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\HIS.Application.Common\HIS.Application.Common.csproj" />
+    <ProjectReference Include="..\HIS.Patients.Contracts\HIS.Patients.Contracts.csproj" />
+    <ProjectReference Include="..\HIS.Patients.Domain\HIS.Patients.Domain.csproj" />
+  </ItemGroup>
+
+</Project>

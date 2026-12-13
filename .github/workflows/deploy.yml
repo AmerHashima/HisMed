@@ -1,4 +1,4 @@
-name: Deploy HIS (.NET 9)
+name: Deploy HIS (.NET 10)
 
 on:
   push:

@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\HIS.SharedKernel\HIS.SharedKernel.csproj" />
+    <ProjectReference Include="..\..\ReferenceData\HIS.ReferenceData.Domain\HIS.ReferenceData.Domain.csproj" />
+    <ProjectReference Include="..\..\Organization\HIS.Organization.Domain\HIS.Organization.Domain.csproj" />
+  </ItemGroup>
+
+</Project>

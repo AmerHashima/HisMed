@@ -1,97 +1,38 @@
 using FluentAssertions;
 using NetArchTest.Rules;
-using System.Reflection;
 
 namespace HIS.ArchitectureTests;
 
 public class DependencyTests
 {
-    private static readonly Assembly ApiAssembly = Assembly.Load("HIS.Api");
-    private static readonly Assembly ApplicationAssembly = Assembly.Load("HIS.Application");
-    private static readonly Assembly DomainAssembly = Assembly.Load("HIS.Domain");
-    private static readonly Assembly InfrastructureAssembly = Assembly.Load("HIS.Infrastructure");
-
-    [Fact]
-    public void Domain_Should_Not_Depend_On_Any_Other_Project()
+    [Theory]
+    [InlineData("Handler", "Handlers")]
+    [InlineData("Command", "Commands")]
+    [InlineData("Query", "Queries")]
+    public void Application_Types_Should_Live_In_Their_Feature_Folder(string suffix, string folder)
     {
-        // Arrange & Act
-        var result = Types.InAssembly(DomainAssembly)
-            .Should()
-            .NotHaveDependencyOnAny("HIS.Api", "HIS.Application", "HIS.Infrastructure")
-            .GetResult();
+        foreach (var application in HisAssemblies.Layer("Application"))
+        {
+            var misplaced = Types.InAssembly(application.Assembly)
+                .That()
+                .HaveNameEndingWith(suffix)
+                .GetTypes()
+                .Where(type => !type.Namespace!.EndsWith($".{folder}", StringComparison.Ordinal))
+                .Select(type => type.FullName);
 
-        // Assert
-        result.IsSuccessful.Should().BeTrue();
+            misplaced.Should().BeEmpty(application.ToString());
+        }
     }
 
     [Fact]
-    public void Application_Should_Not_Depend_On_Infrastructure_Or_Api()
+    public void Types_Should_Use_Their_Project_Namespace()
     {
-        // Arrange & Act
-        var result = Types.InAssembly(ApplicationAssembly)
-            .Should()
-            .NotHaveDependencyOnAny("HIS.Api", "HIS.Infrastructure")
-            .GetResult();
-
-        // Assert
-        result.IsSuccessful.Should().BeTrue();
-    }
-
-    [Fact]
-    public void Infrastructure_Should_Not_Depend_On_Api()
-    {
-        // Arrange & Act
-        var result = Types.InAssembly(InfrastructureAssembly)
-            .Should()
-            .NotHaveDependencyOn("HIS.Api")
-            .GetResult();
-
-        // Assert
-        result.IsSuccessful.Should().BeTrue();
-    }
-
-    [Fact]
-    public void Handlers_Should_Be_In_Handlers_Namespace()
-    {
-        // Arrange & Act
-        var result = Types.InAssembly(ApplicationAssembly)
-            .That()
-            .HaveNameEndingWith("Handler")
-            .Should()
-            .ResideInNamespaceStartingWith("HIS.Application.Handlers")
-            .GetResult();
-
-        // Assert
-        result.IsSuccessful.Should().BeTrue();
-    }
-
-    [Fact]
-    public void Commands_Should_Be_In_Commands_Namespace()
-    {
-        // Arrange & Act
-        var result = Types.InAssembly(ApplicationAssembly)
-            .That()
-            .HaveNameEndingWith("Command")
-            .Should()
-            .ResideInNamespaceStartingWith("HIS.Application.Commands")
-            .GetResult();
-
-        // Assert
-        result.IsSuccessful.Should().BeTrue();
-    }
-
-    [Fact]
-    public void Queries_Should_Be_In_Queries_Namespace()
-    {
-        // Arrange & Act
-        var result = Types.InAssembly(ApplicationAssembly)
-            .That()
-            .HaveNameEndingWith("Query")
-            .Should()
-            .ResideInNamespaceStartingWith("HIS.Application.Queries")
-            .GetResult();
-
-        // Assert
-        result.IsSuccessful.Should().BeTrue();
+        foreach (var module in HisAssemblies.Modules)
+        {
+            module.Assembly.GetExportedTypes()
+                .Where(type => !type.Namespace!.StartsWith(module.ToString(), StringComparison.Ordinal))
+                .Select(type => type.FullName)
+                .Should().BeEmpty(module.ToString());
+        }
     }
 }

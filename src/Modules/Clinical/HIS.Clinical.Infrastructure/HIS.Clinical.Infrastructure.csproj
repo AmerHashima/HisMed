@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\HIS.Infrastructure.Common\HIS.Infrastructure.Common.csproj" />
+    <ProjectReference Include="..\HIS.Clinical.Application\HIS.Clinical.Application.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,5 +1,5 @@
 using FluentAssertions;
-using HIS.Application.DTOs.Auth;
+using HIS.Identity.Contracts.Auth;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;

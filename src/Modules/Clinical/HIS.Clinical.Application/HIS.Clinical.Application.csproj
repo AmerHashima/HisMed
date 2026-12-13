@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\HIS.Application.Common\HIS.Application.Common.csproj" />
+    <ProjectReference Include="..\HIS.Clinical.Contracts\HIS.Clinical.Contracts.csproj" />
+    <ProjectReference Include="..\HIS.Clinical.Domain\HIS.Clinical.Domain.csproj" />
+    <ProjectReference Include="..\..\Patients\HIS.Patients.Contracts\HIS.Patients.Contracts.csproj" />
+    <ProjectReference Include="..\..\Practitioners\HIS.Practitioners.Contracts\HIS.Practitioners.Contracts.csproj" />
+  </ItemGroup>
+
+</Project>

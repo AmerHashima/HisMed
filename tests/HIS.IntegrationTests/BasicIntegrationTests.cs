@@ -1,11 +1,14 @@
 ﻿using FluentAssertions;
-using HIS.Infrastructure.Persistence;
+using HIS.Infrastructure.Common.Persistence;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using System.Net;
+using System.Net.Http.Json;
 using Microsoft.EntityFrameworkCore.InMemory;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 namespace HIS.IntegrationTests;
 
 public class BasicIntegrationTests : IClassFixture<WebApplicationFactory<Program>>
@@ -21,11 +24,8 @@ public class BasicIntegrationTests : IClassFixture<WebApplicationFactory<Program
             builder.ConfigureServices(services =>
             {
                 // Replace the database with in-memory database for testing
-                var descriptor = services.SingleOrDefault(d => d.ServiceType == typeof(DbContextOptions<HISDbContext>));
-                if (descriptor != null)
-                {
-                    services.Remove(descriptor);
-                }
+                services.RemoveAll<DbContextOptions<HISDbContext>>();
+                services.RemoveAll<IDbContextOptionsConfiguration<HISDbContext>>();
 
                 services.AddDbContext<HISDbContext>(options =>
                 {
@@ -63,4 +63,46 @@ public class BasicIntegrationTests : IClassFixture<WebApplicationFactory<Program
         // Assert
         response.StatusCode.Should().BeOneOf(HttpStatusCode.OK, HttpStatusCode.NotFound);
     }
+
+    [Fact]
+    public async Task Localization_MinimalApi_Preserves_Existing_Route_And_Response()
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/localization");
+        request.Headers.AcceptLanguage.ParseAdd("ar");
+
+        var response = await _client.SendAsync(request);
+        var body = await response.Content.ReadFromJsonAsync<LocalizationResponse>();
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        body.Should().NotBeNull();
+        body!.Success.Should().BeTrue();
+        body.Language.Should().Be("ar");
+        body.Direction.Should().Be("rtl");
+        body.Data.CurrentLanguage.Should().Be("ar");
+        body.Data.SupportedLanguages.Should().Contain(language => language.Code == "ar");
+        body.Data.SupportedLanguages.Should().Contain(language => language.Code == "en");
+    }
+
+    [Theory]
+    [InlineData("/api/AppLookup/GENDER")]
+    [InlineData("/api/Role")]
+    [InlineData("/api/security/me/permissions")]
+    public async Task Modular_Management_Endpoints_Require_Authentication(string route)
+    {
+        var response = await _client.GetAsync(route);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    private sealed record LocalizationResponse(
+        bool Success,
+        string Language,
+        string Direction,
+        LocalizationData Data);
+
+    private sealed record LocalizationData(
+        string CurrentLanguage,
+        IReadOnlyCollection<LanguageData> SupportedLanguages);
+
+    private sealed record LanguageData(string Code);
 }

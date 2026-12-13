@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\BuildingBlocks\HIS.Infrastructure.Common\HIS.Infrastructure.Common.csproj" />
+    <ProjectReference Include="..\..\Modules\Core\HIS.Core.Infrastructure\HIS.Core.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Localization\HIS.Localization.Infrastructure\HIS.Localization.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\ReferenceData\HIS.ReferenceData.Infrastructure\HIS.ReferenceData.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Security\HIS.Security.Infrastructure\HIS.Security.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Identity\HIS.Identity.Infrastructure\HIS.Identity.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Organization\HIS.Organization.Infrastructure\HIS.Organization.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Patients\HIS.Patients.Infrastructure\HIS.Patients.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Practitioners\HIS.Practitioners.Infrastructure\HIS.Practitioners.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Scheduling\HIS.Scheduling.Infrastructure\HIS.Scheduling.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Clinical\HIS.Clinical.Infrastructure\HIS.Clinical.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="FluentValidation.AspNetCore" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" />
+    <PackageReference Include="Swashbuckle.AspNetCore" />
+    <PackageReference Include="Swashbuckle.AspNetCore.Annotations" />
+  </ItemGroup>
+
+</Project>

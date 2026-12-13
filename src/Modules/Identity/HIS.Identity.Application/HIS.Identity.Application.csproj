@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\HIS.Application.Common\HIS.Application.Common.csproj" />
+    <ProjectReference Include="..\HIS.Identity.Contracts\HIS.Identity.Contracts.csproj" />
+    <ProjectReference Include="..\HIS.Identity.Domain\HIS.Identity.Domain.csproj" />
+    <ProjectReference Include="..\..\Security\HIS.Security.Contracts\HIS.Security.Contracts.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="System.IdentityModel.Tokens.Jwt" />
+  </ItemGroup>
+
+</Project>

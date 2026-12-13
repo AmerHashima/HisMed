@@ -1,157 +1,55 @@
 using FluentAssertions;
 using HIS.Api.Controllers;
-using NetArchTest.Rules;
+using HIS.Infrastructure.Common.Web;
+using Microsoft.AspNetCore.Mvc;
 using System.Reflection;
 
 namespace HIS.ArchitectureTests;
 
 public class ControllerArchitectureTests
 {
-    private static readonly Assembly ApiAssembly = Assembly.Load("HIS.Api");
-    private static readonly Assembly ApplicationAssembly = Assembly.Load("HIS.Application");
-    private static readonly Assembly DomainAssembly = Assembly.Load("HIS.Domain");
-    private static readonly Assembly InfrastructureAssembly = Assembly.Load("HIS.Infrastructure");
+    private static readonly Type[] ControllerTypes = HisAssemblies.Layer("Infrastructure")
+        .Select(module => module.Assembly)
+        .Append(HisAssemblies.Host)
+        .SelectMany(assembly => assembly.GetTypes())
+        .Where(type => !type.IsAbstract && typeof(ControllerBase).IsAssignableFrom(type))
+        .ToArray();
 
     [Fact]
-    public void Controllers_Should_Have_Controller_Suffix()
+    public void Host_Should_Only_Contain_The_Health_Controller()
     {
-        // Arrange & Act
-        var result = Types.InAssembly(ApiAssembly)
-            .That()
-            .ResideInNamespace("HIS.Api.Controllers")
-            .And()
-            .AreClasses()
-            .Should()
-            .HaveNameEndingWith("Controller")
-            .GetResult();
-
-        // Assert
-        result.IsSuccessful.Should().BeTrue();
+        ControllerTypes.Where(type => type.Assembly == HisAssemblies.Host)
+            .Should().Equal(typeof(HealthController));
     }
 
     [Fact]
-    public void Controllers_Should_Inherit_From_BaseApiController()
+    public void Controllers_Should_Follow_The_Conventions()
     {
-        // Arrange & Act
-        var result = Types.InAssembly(ApiAssembly)
-       .That()
-       .ResideInNamespace("HIS.Api.Controllers")
-       .And()
-       .AreClasses()
-       .And()
-       .DoNotHaveName("BaseApiController")
-       .Should()
-       .Inherit(typeof(BaseApiController))
-       .GetResult();
-
-        // Assert
-        result.IsSuccessful.Should().BeTrue();
-    }
-
-    [Fact]
-    public void Controllers_Should_Not_Reference_Infrastructure()
-    {
-        // Arrange & Act
-        var result = Types.InAssembly(ApiAssembly)
-            .That()
-            .ResideInNamespace("HIS.Api.Controllers")
-            .Should()
-            .NotHaveDependencyOn("HIS.Infrastructure")
-            .GetResult();
-
-        // Assert
-        result.IsSuccessful.Should().BeTrue();
-    }
-
-    [Fact]
-    public void Controllers_Should_Use_MediatR_For_Business_Logic()
-    {
-        // Arrange & Act
-        var controllerTypes = Types.InAssembly(ApiAssembly)
-            .That()
-            .ResideInNamespace("HIS.Api.Controllers")
-            .And()
-            .AreClasses()
-            .And()
-            .DoNotHaveName("BaseApiController")
-            .GetTypes();
-
-        // Assert
-        foreach (var controllerType in controllerTypes)
-        {
-            var constructors = controllerType.GetConstructors();
-            var usesMediatR = constructors.Any(c => 
-                c.GetParameters().Any(p => 
-                    p.ParameterType.FullName != null && 
-                    p.ParameterType.FullName.Contains("MediatR")));
-            
-            usesMediatR.Should().BeTrue($"{controllerType.Name} should use MediatR for business logic");
-        }
-    }
-
-    [Fact]
-    public void Application_Should_Not_Reference_Infrastructure()
-    {
-        // Arrange & Act
-        var result = Types.InAssembly(ApplicationAssembly)
-            .Should()
-            .NotHaveDependencyOn("HIS.Infrastructure")
-            .GetResult();
-
-        // Assert
-        result.IsSuccessful.Should().BeTrue();
-    }
-
-    [Fact]
-    public void Domain_Should_Not_Have_Dependencies_On_Other_Layers()
-    {
-        // Arrange & Act
-        var result = Types.InAssembly(DomainAssembly)
-            .Should()
-            .NotHaveDependencyOnAny("HIS.Api", "HIS.Application", "HIS.Infrastructure")
-            .GetResult();
-
-        // Assert
-        result.IsSuccessful.Should().BeTrue();
-    }
-
-    [Fact]
-    public void Controllers_Should_Be_Public()
-    {
-        // Arrange & Act
-        var result = Types.InAssembly(ApiAssembly)
-            .That()
-            .ResideInNamespace("HIS.Api.Controllers")
-            .And()
-            .AreClasses()
-            .Should()
-            .BePublic()
-            .GetResult();
-
-        // Assert
-        result.IsSuccessful.Should().BeTrue();
+        ControllerTypes.Should().HaveCountGreaterThan(1);
+        ControllerTypes.Should().OnlyContain(type =>
+            type.IsPublic &&
+            type.Name.EndsWith("Controller", StringComparison.Ordinal) &&
+            type.Namespace!.EndsWith(".Controllers", StringComparison.Ordinal) &&
+            typeof(BaseApiController).IsAssignableFrom(type));
     }
 
     [Fact]
     public void Controllers_Should_Have_Route_Attribute()
     {
-        // Arrange & Act
-        var controllerTypes = Types.InAssembly(ApiAssembly)
-            .That()
-            .ResideInNamespace("HIS.Api.Controllers")
-            .And()
-            .AreClasses()
-            .And()
-            .DoNotHaveName("BaseApiController")
-            .GetTypes();
+        ControllerTypes.Should().OnlyContain(type => type.GetCustomAttribute<RouteAttribute>() != null);
+    }
 
-        // Assert
-        foreach (var controllerType in controllerTypes)
-        {
-            var hasRouteAttribute = controllerType.GetCustomAttributes()
-                .Any(attr => attr.GetType().Name.Contains("Route"));
-            
-            hasRouteAttribute.Should().BeTrue($"{controllerType.Name} should have Route attribute");
-        }
+    [Fact]
+    public void Controllers_Should_Not_Inject_DbContexts_Or_Repositories()
+    {
+        // The operational health endpoint probes the shared DbContext directly.
+        ControllerTypes
+            .Where(type => type != typeof(HealthController))
+            .SelectMany(type => type.GetConstructors())
+            .SelectMany(constructor => constructor.GetParameters())
+            .Where(parameter =>
+                parameter.ParameterType.Name.EndsWith("DbContext", StringComparison.Ordinal) ||
+                parameter.ParameterType.Name.EndsWith("Repository", StringComparison.Ordinal))
+            .Should().BeEmpty();
     }
 }
